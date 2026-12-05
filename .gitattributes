@@ -1,0 +1,11 @@
+# Keep the repository and working tree on LF so Prettier/ESLint and Docker
+# behave identically on Windows, macOS, and Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary

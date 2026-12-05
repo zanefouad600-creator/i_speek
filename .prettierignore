@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+test-results
+src/generated
+pnpm-lock.yaml
+learnen-ai-engine

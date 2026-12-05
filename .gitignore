@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Prisma generated client
+src/generated/
+
+# Test output
+coverage/
+test-results/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+pnpm-debug.log*
+
+# Tooling caches
+.eslintcache
+.prettiercache
+
+# Husky internal files
+.husky/_/
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local AI engine (independent service)
+learnen-ai-engine/
