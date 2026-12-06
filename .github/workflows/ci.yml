@@ -163,7 +163,7 @@ jobs:
           SMTP_HOST: smtp.example.com
           AI_ENGINE_API_KEY: ci-validation-only
           GHCR_OWNER: ci-owner
-          GHCR_REPO: learnen
+          GHCR_REPO: i_speek
           IMAGE_TAG: ci
         run: |
           docker compose -f compose.yaml -f compose.prod.yaml -f compose.registry.yaml \

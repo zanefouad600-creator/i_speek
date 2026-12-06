@@ -8,7 +8,7 @@
 # to ghcr.io/<owner>/<repo>-backend and ...-ai-engine. The VPS pulls by digest/
 # tag and never builds application images on-box:
 #   GHCR_OWNER   GitHub owner (user or org), lowercase   (required)
-#   GHCR_REPO    GitHub repository name, lowercase        (default: learnen)
+#   GHCR_REPO    GitHub repository name, lowercase        (default: i_speek)
 #   IMAGE_TAG    git SHA, semver or latest                (default: latest)
 #
 # `pull_policy: always` makes every `up` fetch the requested tag, so a deploy
@@ -20,15 +20,17 @@ services:
   backend:
     # `!reset` drops the base build: section so this image is pulled, never built.
     build: !reset null
-    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-learnen}-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-i_speek}-backend:${IMAGE_TAG:-latest}
     pull_policy: always
 
   migrate:
+    # Dedicated migrate-target image (Prisma CLI + schema + migrations);
+    # the runtime backend image intentionally cannot run migrations.
     build: !reset null
-    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-learnen}-backend:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-i_speek}-backend-migrate:${IMAGE_TAG:-latest}
     pull_policy: always
 
   ai-engine:
     build: !reset null
-    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-learnen}-ai-engine:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-i_speek}-ai-engine:${IMAGE_TAG:-latest}
     pull_policy: always

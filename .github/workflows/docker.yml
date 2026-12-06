@@ -9,6 +9,9 @@ name: Docker (multi-arch)
 #   ghcr.io/<owner>/<repo>-backend:latest      (default branch pushes)
 #   ghcr.io/<owner>/<repo>-backend:<x.y.z>     (v*.*.* git tags)
 #   ghcr.io/<owner>/<repo>-ai-engine:...       (same scheme)
+#   ghcr.io/<owner>/<repo>-backend-migrate:... (Dockerfile `migrate` target:
+#     Prisma CLI + schema + migrations, used by the registry overlay's
+#     one-shot `migrate` service — the runtime image cannot run migrations)
 # Pull requests build (and cache) but never push.
 
 on:
@@ -45,6 +48,18 @@ jobs:
           - image: backend
             context: ./backend
             target: runtime
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+          - image: backend-migrate
+            context: ./backend
+            target: migrate
+            arch: amd64
+            runner: ubuntu-latest
+            platform: linux/amd64
+          - image: backend-migrate
+            context: ./backend
+            target: migrate
             arch: arm64
             runner: ubuntu-24.04-arm
             platform: linux/arm64
@@ -135,7 +150,7 @@ jobs:
         run: |
           set -euo pipefail
           repo=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          for image in backend ai-engine; do
+          for image in backend backend-migrate ai-engine; do
             name="${REGISTRY}/${repo}-${image}"
             amd64_digest=$(cat "digests/digest-${image}-amd64/digest.txt")
             arm64_digest=$(cat "digests/digest-${image}-arm64/digest.txt")
@@ -154,6 +169,6 @@ jobs:
       - name: Show published tags
         run: |
           repo=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          for image in backend ai-engine; do
+          for image in backend backend-migrate ai-engine; do
             docker buildx imagetools inspect "${REGISTRY}/${repo}-${image}:${{ github.sha }}"
           done
