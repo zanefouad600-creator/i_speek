@@ -1,0 +1,13 @@
+[Unit]
+Description=LearnEN backup (PostgreSQL dump + MinIO mirror)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__LEARNEN_DIR__
+ExecStart=/usr/bin/bash __LEARNEN_DIR__/deploy/backup.sh
+# backup.sh enforces its own retention window (BACKUP_RETENTION_DAYS, default 14).
+
+[Install]
+WantedBy=multi-user.target

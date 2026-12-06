@@ -1,11 +1,32 @@
-# Keep the repository and working tree on LF so Prettier/ESLint and Docker
-# behave identically on Windows, macOS, and Linux.
+# Keep every text file LF on every OS. Windows checkouts (core.autocrlf) must
+# never rewrite shell scripts, Dockerfiles or Compose files with CRLF: they run
+# unchanged on the Linux VPS (dev.sh, Docker builds, Caddyfile).
 * text=auto eol=lf
 
+*.sh text eol=lf
+*.ps1 text eol=lf
+Dockerfile text eol=lf
+Dockerfile.* text eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+Caddyfile text eol=lf
+
+# Binary assets: never normalize line endings.
 *.png binary
 *.jpg binary
 *.jpeg binary
 *.gif binary
 *.ico binary
+*.icns binary
 *.woff binary
 *.woff2 binary
+*.ttf binary
+*.otf binary
+*.pth binary
+*.bin binary
+*.tar binary
+*.tar.gz binary
+*.tgz binary
+*.zst binary
+*.zip binary
+*.dump binary

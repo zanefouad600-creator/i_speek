@@ -1,0 +1,12 @@
+[Unit]
+Description=LearnEN Docker prune (dangling images and builder cache only)
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker image prune -f
+ExecStart=/usr/bin/docker builder prune -f --keep-storage 1GB
+# Deliberately NOT `docker system prune -a`: tagged rollback images are kept.
+
+[Install]
+WantedBy=multi-user.target

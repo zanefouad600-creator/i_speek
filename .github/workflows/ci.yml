@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [master, main]
   pull_request:
 
 concurrency:
@@ -15,91 +15,162 @@ permissions:
 env:
   NODE_VERSION: '26'
   PNPM_VERSION: '12.26.0'
-  # Prisma CLI requires a syntactically valid datasource URL. No database is
-  # contacted by validate/generate/typecheck/build.
+  # Dummy-but-valid values: Prisma generate/validate and config tests need a
+  # syntactically valid datasource URL and secrets. No DB is contacted.
   DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
   JWT_ACCESS_SECRET: ci-access-secret-0123456789abcdef
   JWT_REFRESH_SECRET: ci-refresh-secret-0123456789abcdef
 
 jobs:
-  quality:
-    name: Install, typecheck, lint, unit tests, build, audit
+  backend:
+    name: Backend (lint, types, unit tests)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Validate Prisma schema
-        run: pnpm prisma:validate
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Check formatting
-        run: pnpm format:check
-
-      - name: Unit tests
-        run: pnpm test
-
-      - name: Build
-        run: pnpm build
-
-      - name: Dependency audit
-        run: pnpm audit --audit-level high
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm prisma:validate
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm audit --audit-level high
 
   integration:
-    name: Integration tests (Testcontainers)
+    name: Backend (integration tests)
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:integration
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+  ai-engine:
+    name: AI engine (lock check + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: learnen-ai-engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install uv (pinned, matching the Dockerfile)
+        run: pip install "uv==0.13.12"
+      - run: uv lock --check
+      - run: uv sync --frozen
+      - run: uv run --no-sync pytest -q
 
-      - name: Integration tests
-        run: pnpm test:integration
+  mobile:
+    name: Mobile (typecheck, lint, tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: MobileFrontend
+    env:
+      EXPO_PUBLIC_API_URL: http://localhost:3000/api/v1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: MobileFrontend/pnpm-lock.yaml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test -- --watchAll=false
 
-  docker:
-    name: Docker image build
+  compose:
+    name: Docker images and Compose config
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Build production image
-        run: docker build -t learnen-backend:ci .
-
-      - name: Prepare compose environment
-        run: cp .env.example .env
-
-      - name: Validate compose file
-        run: docker compose config --quiet
+      - uses: actions/checkout@v4
+      - name: Build production backend image
+        run: docker build -t learnen-backend:ci --target runtime backend
+      - name: Build AI engine image (CPU)
+        run: docker build -t learnen-ai:ci learnen-ai-engine
+      # Report-only for now: tighten to a hard gate once the first run is green
+      # and base-image findings are triaged.
+      - name: Scan backend image (Trivy, HIGH+CRITICAL)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: learnen-backend:ci
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Scan AI engine image (Trivy, HIGH+CRITICAL)
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: learnen-ai:ci
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+      - name: Validate compose overlays
+        run: |
+          cp .env.example .env
+          docker compose -f compose.yaml -f compose.dev.yaml --profile dev config --quiet
+          docker compose -f compose.yaml -f compose.dev.yaml --profile dev --profile ai config --quiet
+      - name: Validate production overlay
+        env:
+          API_DOMAIN: api.example.com
+          STORAGE_DOMAIN: storage.example.com
+          ACME_EMAIL: ops@example.com
+          S3_PUBLIC_ENDPOINT: https://storage.example.com
+          CORS_ORIGINS: https://app.example.com
+          SMTP_HOST: smtp.example.com
+          AI_ENGINE_API_KEY: ci-validation-only
+        run: |
+          docker compose -f compose.yaml -f compose.prod.yaml \
+            --profile ai --profile proxy config --quiet
+      - name: Validate registry overlay
+        env:
+          API_DOMAIN: api.example.com
+          STORAGE_DOMAIN: storage.example.com
+          ACME_EMAIL: ops@example.com
+          S3_PUBLIC_ENDPOINT: https://storage.example.com
+          CORS_ORIGINS: https://app.example.com
+          SMTP_HOST: smtp.example.com
+          AI_ENGINE_API_KEY: ci-validation-only
+          GHCR_OWNER: ci-owner
+          GHCR_REPO: learnen
+          IMAGE_TAG: ci
+        run: |
+          docker compose -f compose.yaml -f compose.prod.yaml -f compose.registry.yaml \
+            --profile ai --profile proxy config --quiet
+      - name: Validate GPU overlay
+        env:
+          TORCH_BACKEND: cu128
+        run: |
+          docker compose -f compose.yaml -f compose.dev.yaml -f compose.gpu.yaml \
+            --profile dev --profile ai config --quiet

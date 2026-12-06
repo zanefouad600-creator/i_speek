@@ -1,0 +1,131 @@
+# LearnEN — production overlay.
+#
+# Layered on top of compose.yaml:
+#   docker compose -f compose.yaml -f compose.prod.yaml \
+#     --profile ai --profile proxy up -d
+#
+# Production invariants enforced here:
+#   * no Mailpit / dev tools (the `dev` profile is never enabled)
+#   * no published database, Redis, MinIO console or AI-engine ports
+#   * AI engine requires a shared secret (backend -> engine)
+#   * signed object URLs use the public HTTPS storage domain
+#   * real SMTP relay instead of Mailpit
+#
+# TLS/domain values come from .env (API_DOMAIN, STORAGE_DOMAIN, ACME_EMAIL).
+# Nothing here performs DNS changes or certificate issuance by itself; Caddy
+# does that at runtime once the domains resolve to this host.
+
+# Hardening for the two non-root application services. Infra images
+# (postgres/redis/minio/caddy) intentionally keep their entrypoint privileges:
+# they start as root and set up users/files before dropping down.
+# Production network posture: the data tier gets no external egress at all.
+# (Base compose.yaml leaves it non-internal so dev host ports keep working.)
+networks:
+  learnen-data:
+    internal: true
+
+x-prod-hardening: &prod-hardening
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  tmpfs:
+    - /tmp
+
+services:
+  backend:
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Swagger is disabled by default in production; keep it off.
+      SWAGGER_ENABLED: 'false'
+      # Fail closed instead of silently running an unauthenticated engine.
+      AI_ENGINE_API_KEY: ${AI_ENGINE_API_KEY:?Set a strong AI_ENGINE_API_KEY in .env for production}
+      # Signed URLs must be reachable by phones over HTTPS.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:?Set S3_PUBLIC_ENDPOINT to https://<STORAGE_DOMAIN> in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:?Set CORS_ORIGINS to the real app origin in .env}
+      # Real mail relay; never Mailpit.
+      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST in .env for production}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      EMAIL_ENABLED: ${EMAIL_ENABLED:-true}
+    <<: *prod-hardening
+    deploy:
+      resources:
+        limits:
+          cpus: "${BACKEND_CPU_LIMIT:-1.0}"
+          memory: "${BACKEND_MEMORY_LIMIT:-512M}"
+    # No `ports`: the API is reachable only through Caddy on the private
+    # compose network.
+
+  ai-engine:
+    environment:
+      # Must match the backend value above.
+      AI_ENGINE_API_KEY: ${AI_ENGINE_API_KEY:?Set a strong AI_ENGINE_API_KEY in .env for production}
+      LEARNEN_AI_DOCS: 'false'
+    <<: *prod-hardening
+    deploy:
+      resources:
+        limits:
+          cpus: "${AI_CPU_LIMIT:-4.0}"
+          memory: "${AI_MEMORY_LIMIT:-3G}"
+    # No `ports`: internal service only.
+
+  postgres:
+    # Never publish the database in production. Base file has no ports; this
+    # is a guard in case a local override added some.
+    ports: !reset []
+    deploy:
+      resources:
+        limits:
+          memory: "${POSTGRES_MEMORY_LIMIT:-512M}"
+
+  redis:
+    ports: !reset []
+    deploy:
+      resources:
+        limits:
+          memory: "${REDIS_MEMORY_LIMIT:-256M}"
+
+  minio:
+    ports: !reset []
+    deploy:
+      resources:
+        limits:
+          memory: "${MINIO_MEMORY_LIMIT:-512M}"
+
+  caddy:
+    environment:
+      API_DOMAIN: ${API_DOMAIN:?Set API_DOMAIN in .env}
+      STORAGE_DOMAIN: ${STORAGE_DOMAIN:?Set STORAGE_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    deploy:
+      resources:
+        limits:
+          memory: "${CADDY_MEMORY_LIMIT:-256M}"
+
+  # One-shot backup helper. Not started by `up`; run explicitly:
+  #   docker compose -f compose.yaml -f compose.prod.yaml --profile ops run --rm backup
+  backup:
+    profiles: ['ops']
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    restart: 'no'
+    environment:
+      PGHOST: postgres
+      PGUSER: ${DB_USER:?DB_USER must be set}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set}
+      PGDATABASE: ${DB_NAME:?DB_NAME must be set}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        pg_dump --format=custom --no-owner --no-privileges
+        --file="/backups/learnen-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+        && ls -lh /backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [learnen-data]

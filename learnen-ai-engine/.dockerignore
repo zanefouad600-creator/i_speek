@@ -1,0 +1,31 @@
+# Build context hygiene for the AI Engine image.
+.venv
+venv
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.ruff_cache
+.mypy_cache
+
+# Model weights and generated artifacts are mounted volumes, never baked in.
+models
+artifacts
+
+# Local configuration and secrets.
+.env
+.env.*
+
+# Tests and local tooling.
+tests
+scripts
+htmlcov
+.coverage
+
+# Documentation and packaging metadata.
+*.md
+*.ipynb
+*.zip
+learnen_ai_engine.egg-info
+response.json

@@ -1,0 +1,159 @@
+name: Docker (multi-arch)
+
+# Builds backend + AI-engine images for linux/amd64 and linux/arm64.
+# ARM64 builds run on GitHub-hosted ARM runners (native speed; emulated
+# aarch64 Torch installs are impractically slow). Per-arch images are pushed
+# by digest (non-PR events only), then a merge job publishes one multi-arch
+# manifest per image to GHCR:
+#   ghcr.io/<owner>/<repo>-backend:<git-sha>   (immutable, used by the VPS)
+#   ghcr.io/<owner>/<repo>-backend:latest      (default branch pushes)
+#   ghcr.io/<owner>/<repo>-backend:<x.y.z>     (v*.*.* git tags)
+#   ghcr.io/<owner>/<repo>-ai-engine:...       (same scheme)
+# Pull requests build (and cache) but never push.
+
+on:
+  push:
+    branches: [master, main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  build:
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: backend
+            context: ./backend
+            target: runtime
+            arch: amd64
+            runner: ubuntu-latest
+            platform: linux/amd64
+          - image: backend
+            context: ./backend
+            target: runtime
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+          - image: ai-engine
+            context: ./learnen-ai-engine
+            target: runtime
+            arch: amd64
+            runner: ubuntu-latest
+            platform: linux/amd64
+          - image: ai-engine
+            context: ./learnen-ai-engine
+            target: runtime
+            arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute image name (GHCR requires lowercase)
+        id: slug
+        run: |
+          repo=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          echo "image=${REGISTRY}/${repo}-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build ${{ matrix.image }} for ${{ matrix.platform }}
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          target: ${{ matrix.target }}
+          platforms: ${{ matrix.platform }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.slug.outputs.image }}:${{ github.sha }}-${{ matrix.arch }}
+          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+
+      - name: Export digest
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p /tmp/digests
+          echo "${{ steps.build.outputs.digest }}" > /tmp/digests/digest.txt
+
+      - name: Upload digest
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.image }}-${{ matrix.arch }}
+          path: /tmp/digests/digest.txt
+          if-no-files-found: error
+
+  merge:
+    name: Publish multi-arch manifests to GHCR
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: digests
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and push multi-arch manifests
+        env:
+          SHA: ${{ github.sha }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          repo=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          for image in backend ai-engine; do
+            name="${REGISTRY}/${repo}-${image}"
+            amd64_digest=$(cat "digests/digest-${image}-amd64/digest.txt")
+            arm64_digest=$(cat "digests/digest-${image}-arm64/digest.txt")
+            args=(-t "${name}:${SHA}")
+            # git tags vX.Y.Z also publish the bare semver tag.
+            if [ "$REF_TYPE" = "tag" ]; then
+              args+=(-t "${name}:${REF_NAME#v}")
+            else
+              args+=(-t "${name}:latest")
+            fi
+            echo "Publishing ${name} (amd64=${amd64_digest} arm64=${arm64_digest})"
+            docker buildx imagetools create "${args[@]}" \
+              "${name}@${amd64_digest}" "${name}@${arm64_digest}"
+          done
+
+      - name: Show published tags
+        run: |
+          repo=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
+          for image in backend ai-engine; do
+            docker buildx imagetools inspect "${REGISTRY}/${repo}-${image}:${{ github.sha }}"
+          done

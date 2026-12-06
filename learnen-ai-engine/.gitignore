@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+htmlcov/
+.coverage
+
+# Local configuration and secrets
+.env
+.env.*
+
+# Model weights: large binaries, restored into a Docker volume (see docs/)
+models/
+artifacts/
+
+# Local scratch output
+response.json

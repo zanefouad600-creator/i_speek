@@ -1,0 +1,62 @@
+# LearnEN — development overlay.
+#
+# Adds developer-only conveniences on top of compose.yaml:
+#   * host port bindings (databases bound to loopback only)
+#   * live-reload backend (bind-mounted source, `nest start --watch`)
+#   * Mailpit profile and SMTP wiring
+#
+# Usage:
+#   docker compose -f compose.yaml -f compose.dev.yaml --profile dev up -d
+#   ./dev.ps1 up        (recommended)
+#   ./dev.sh up
+
+services:
+  postgres:
+    ports:
+      # Loopback only: the phone and LAN never need direct database access.
+      - '127.0.0.1:${DB_PORT:-5433}:5432'
+
+  redis:
+    ports:
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+
+  minio:
+    ports:
+      # Object API must be reachable from a physical phone because signed
+      # audio URLs point at S3_PUBLIC_ENDPOINT (the host LAN address).
+      - '${DEV_BIND_IP:-0.0.0.0}:${MINIO_API_PORT:-9000}:9000'
+      # Admin console stays on loopback.
+      - '127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001'
+
+  mailpit:
+    ports:
+      # Host port for the mail catcher. Deliberately separate from SMTP_PORT,
+      # which is the *application* relay port (1025 here, 587 in production).
+      - '127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025'
+      - '127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025'
+
+  backend:
+    # Distinct image name: the base stack builds the production `runtime`
+    # target under `learnen-infra-backend`. Without this, `up` would reuse that
+    # image (with its production CMD) even though the dev overlay asks for the
+    # `dev` target.
+    image: learnen-backend-dev
+    build:
+      target: dev
+    environment:
+      NODE_ENV: development
+      SMTP_HOST: mailpit
+      SMTP_PORT: '1025'
+    volumes:
+      # Source is bind-mounted for hot reload. `node_modules` is masked by an
+      # anonymous volume so Linux dependencies from the image are used instead
+      # of the host's Windows install. `dist` is intentionally NOT masked:
+      # `nest start --watch` must be able to clean and rewrite it.
+      - ./backend:/app
+      - /app/node_modules
+    ports:
+      - '${DEV_BIND_IP:-0.0.0.0}:${PORT:-3000}:3000'
+
+  ai-engine:
+    ports:
+      - '127.0.0.1:${AI_ENGINE_PORT:-8080}:8080'

@@ -1,0 +1,35 @@
+# LearnEN — optional GPU overlay for the AI engine.
+#
+# This file is UNTESTED on real GPU hardware in this repository's development
+# environment. Treat it as a starting point, not a guarantee.
+#
+# Prerequisites:
+#   * an NVIDIA GPU and driver on the host
+#   * NVIDIA Container Toolkit (Linux) or Docker Desktop GPU support (Windows/WSL2)
+#   * verify with:  docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi
+#
+# Usage:
+#   $env:TORCH_BACKEND="cu128"          # pick the channel matching your torch
+#   docker compose -f compose.yaml -f compose.dev.yaml -f compose.gpu.yaml \
+#     --profile dev --profile ai up -d --build ai-engine
+#
+# The CPU path remains the default; nothing here is used unless this overlay is
+# explicitly included. `AI_ENGINE_DEVICE` is only defaulted to `cuda` here: an
+# explicit value in `.env` (e.g. cpu) wins, so set it for GPU runs.
+
+services:
+  ai-engine:
+    build:
+      args:
+        # Must be a CUDA channel supported by uv for the pinned torch version.
+        TORCH_BACKEND: ${TORCH_BACKEND:?Set TORCH_BACKEND to a CUDA channel such as cu128}
+    environment:
+      LEARNEN_DEVICE: ${AI_ENGINE_DEVICE:-cuda}
+      LEARNEN_ALIGNMENT_DEVICE: ${AI_ENGINE_ALIGNMENT_DEVICE:-cuda}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

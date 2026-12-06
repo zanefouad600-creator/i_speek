@@ -1,0 +1,6 @@
+# pnpm 12 blocks dependency build scripts unless they are listed here.
+# @parcel/watcher is an optional native file-watching accelerator for Metro.
+# Denying its build script is safe: Metro falls back to Node's fs watching.
+# (Same policy as the backend workspace.)
+allowBuilds:
+  '@parcel/watcher': false

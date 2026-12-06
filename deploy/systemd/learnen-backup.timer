@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily LearnEN backup
+
+[Timer]
+OnCalendar=daily
+# Run shortly after boot too if the timer fired while the VPS was off.
+Persistent=true
+RandomizedDelaySec=15m
+Unit=learnen-backup.service
+
+[Install]
+WantedBy=timers.target

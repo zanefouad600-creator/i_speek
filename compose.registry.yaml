@@ -1,0 +1,34 @@
+# LearnEN — GHCR registry overlay (production image distribution).
+#
+# Layered on top of compose.yaml + compose.prod.yaml for VPS deploys:
+#   docker compose -f compose.yaml -f compose.prod.yaml \
+#     -f compose.registry.yaml --profile ai --profile proxy up -d
+#
+# Images are built by .github/workflows/docker.yml (multi-arch) and published
+# to ghcr.io/<owner>/<repo>-backend and ...-ai-engine. The VPS pulls by digest/
+# tag and never builds application images on-box:
+#   GHCR_OWNER   GitHub owner (user or org), lowercase   (required)
+#   GHCR_REPO    GitHub repository name, lowercase        (default: learnen)
+#   IMAGE_TAG    git SHA, semver or latest                (default: latest)
+#
+# `pull_policy: always` makes every `up` fetch the requested tag, so a deploy
+# is simply: set IMAGE_TAG in .env, then `deploy/deploy.sh`.
+# If GHCR packages are private, run `docker login ghcr.io` on the VPS first
+# (a read-only PAT); public packages need no login.
+
+services:
+  backend:
+    # `!reset` drops the base build: section so this image is pulled, never built.
+    build: !reset null
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-learnen}-backend:${IMAGE_TAG:-latest}
+    pull_policy: always
+
+  migrate:
+    build: !reset null
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-learnen}-backend:${IMAGE_TAG:-latest}
+    pull_policy: always
+
+  ai-engine:
+    build: !reset null
+    image: ghcr.io/${GHCR_OWNER:?Set GHCR_OWNER in .env (GitHub owner for GHCR images)}/${GHCR_REPO:-learnen}-ai-engine:${IMAGE_TAG:-latest}
+    pull_policy: always

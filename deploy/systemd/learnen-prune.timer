@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly LearnEN Docker prune
+
+[Timer]
+OnCalendar=weekly
+Persistent=true
+RandomizedDelaySec=1h
+Unit=learnen-prune.service
+
+[Install]
+WantedBy=timers.target

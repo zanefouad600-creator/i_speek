@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+*.tsbuildinfo
+
+# Prisma generated client
+src/generated/
+
+# Test output
+coverage/
+test-results/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+pnpm-debug.log*
+
+# Tooling caches
+.eslintcache
+.prettiercache
+
+# Husky internal files
+.husky/_/
+
+# Agent-tool vendored skill documentation (local AI-tooling copies, triplicated
+# under .agents/.claude/.windsurf; no build, test, CI or runtime workflow
+# depends on them) and temporary working reports
+.agents/
+.claude/
+.windsurf/
+skills-lock.json
+IMPLEMENTATION_REPORT.md
+CONTENT_ALIGNMENT_INVESTIGATION.md
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,297 @@
+# LearnEN — unified environment (base / production-shaped).
+#
+# This file is the single source of truth for service wiring. Environment
+# overrides add developer conveniences (compose.dev.yaml) or production
+# hardening (compose.prod.yaml); GPU support is an optional extra overlay
+# (compose.gpu.yaml).
+#
+# Typical usage:
+#   docker compose -f compose.yaml -f compose.dev.yaml --profile dev up -d
+#   docker compose -f compose.yaml -f compose.prod.yaml --profile proxy up -d
+#   ./dev.ps1 up            (Windows wrapper, recommended)
+#   ./dev.sh up             (Linux/macOS wrapper)
+#
+# The project name is pinned to `learnen-infra` so the existing named volumes
+# (learnen-infra_postgres_data, learnen-infra_redis_data,
+# learnen-infra_minio_data, learnen-infra_mailpit_data) keep their data when
+# this file moved from backend/ to the repository root. Do not rename it.
+name: learnen-infra
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # -------------------------------------------------------------------------
+  # Infrastructure
+  # -------------------------------------------------------------------------
+  postgres:
+    image: postgres:18-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?DB_USER must be set in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME must be set in .env}
+    volumes:
+      # PostgreSQL 18 keeps version-specific data below this parent directory.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks: [learnen-data]
+    logging: *default-logging
+
+  redis:
+    image: redis:8-alpine@sha256:87c61606a75b9881ae72965b6c1e3a6d676294877cad108035812c34b06b7434
+    restart: unless-stopped
+    # AOF is intentional: Redis holds refresh-token sessions and BullMQ job
+    # state. `noeviction` prevents Redis from silently dropping queued jobs or
+    # session keys under memory pressure.
+    command:
+      - redis-server
+      - --appendonly
+      - 'yes'
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a "$$REDIS_PASSWORD" ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks: [learnen-data]
+    logging: *default-logging
+
+  minio:
+    # Pinned digest of the maintained Chainguard community build (MinIO's own
+    # community images are no longer published). Keep tag+digest so rebuilds
+    # and new machines resolve byte-identical content.
+    image: cgr.dev/chainguard/minio:latest@sha256:7cba7a29c46ea160cf4680fec4071732fb46837c2ef403bd322cd8ed8a7c2589
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set in .env}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          MC_CONFIG_DIR=/tmp/.mc mc alias set local http://127.0.0.1:9000
+          "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1 &&
+          MC_CONFIG_DIR=/tmp/.mc mc ready local
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks: [learnen-data, learnen-edge]
+    logging: *default-logging
+
+  # One-shot: creates the private bucket. Idempotent, safe to run on every up.
+  minio-init:
+    image: cgr.dev/chainguard/minio:latest@sha256:7cba7a29c46ea160cf4680fec4071732fb46837c2ef403bd322cd8ed8a7c2589
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >
+        MC_CONFIG_DIR=/tmp/.mc mc alias set local http://minio:9000
+        "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" &&
+        MC_CONFIG_DIR=/tmp/.mc mc mb --ignore-existing "local/$$S3_BUCKET" &&
+        MC_CONFIG_DIR=/tmp/.mc mc anonymous set none "local/$$S3_BUCKET"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set in .env}
+      S3_BUCKET: ${S3_BUCKET:-learnen}
+    restart: 'no'
+    networks: [learnen-data]
+    logging: *default-logging
+
+  # Development-only mail catcher. Never enabled in production.
+  mailpit:
+    profiles: ['dev']
+    image: axllent/mailpit:latest@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+    restart: unless-stopped
+    volumes:
+      - mailpit_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:8025/livez || exit 1']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks: [learnen-app]
+    logging: *default-logging
+
+  # -------------------------------------------------------------------------
+  # Applications
+  # -------------------------------------------------------------------------
+
+  # One-shot Prisma migration runner. The backend only starts once this exits
+  # successfully, so no replica can boot against an unprepared schema.
+  migrate:
+    build:
+      context: ./backend
+      target: migrate
+    restart: 'no'
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [learnen-data]
+    logging: *default-logging
+
+  backend:
+    build:
+      context: ./backend
+      target: runtime
+    restart: unless-stopped
+    # Root .env supplies application configuration. Container-internal service
+    # names override every host-oriented value below.
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}?schema=public
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      S3_ENDPOINT: http://minio:9000
+      AI_ENGINE_BASE_URL: http://ai-engine:8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          wget -q -O /dev/null http://127.0.0.1:3000/api/v1/health/ready
+          || exit 1
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks: [learnen-data, learnen-app]
+    logging: *default-logging
+
+  # CPU-first FastAPI engine. Optional profile: `ai`.
+  # The models volume must be seeded once before first start
+  # (`./dev.ps1 models` / `./dev.sh models`).
+  ai-engine:
+    profiles: ['ai']
+    build:
+      context: ./learnen-ai-engine
+      args:
+        TORCH_BACKEND: ${TORCH_BACKEND:-cpu}
+    restart: unless-stopped
+    environment:
+      # Shared secret for backend -> engine calls. Empty disables the check
+      # (local development only); production must set it.
+      AI_ENGINE_API_KEY: ${AI_ENGINE_API_KEY:-}
+      LEARNEN_DEVICE: ${AI_ENGINE_DEVICE:-cpu}
+      LEARNEN_ALIGNMENT_DEVICE: ${AI_ENGINE_ALIGNMENT_DEVICE:-cpu}
+      LEARNEN_DEFAULT_LANG: ${AI_ENGINE_DEFAULT_LANG:-a}
+      LEARNEN_DEFAULT_VOICE: ${AI_ENGINE_DEFAULT_VOICE:-af_heart}
+      LEARNEN_DEFAULT_SPEED: ${AI_ENGINE_DEFAULT_SPEED:-1.0}
+      LEARNEN_FAIL_ON_MODEL_ERROR: ${AI_ENGINE_FAIL_ON_MODEL_ERROR:-true}
+      # Models are seeded into the volume; no runtime downloads by default.
+      LEARNEN_PRONUNCIATION_ALLOW_DOWNLOAD: ${AI_ENGINE_ALLOW_MODEL_DOWNLOAD:-false}
+      LEARNEN_AI_DOCS: ${AI_ENGINE_DOCS:-false}
+      LEARNEN_KAGGLE_AI_URL: ${AI_ENGINE_KAGGLE_URL:-}
+      LEARNEN_KAGGLE_AI_API_KEY: ${AI_ENGINE_KAGGLE_API_KEY:-}
+      LEARNEN_KAGGLE_AI_GENERATE_PATH: ${AI_ENGINE_KAGGLE_GENERATE_PATH:-/generate}
+      LEARNEN_KAGGLE_AI_TIMEOUT: ${AI_ENGINE_KAGGLE_TIMEOUT:-300}
+    volumes:
+      - ai_models:/app/models
+    healthcheck:
+      # The engine loads both models before it starts accepting connections
+      # (with LEARNEN_FAIL_ON_MODEL_ERROR=true a load failure exits the
+      # process). /health returns 200 once ready; the long start_period covers
+      # the multi-minute CPU model load.
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import urllib.request,sys;
+          sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health',
+          timeout=5).status == 200 else 1)
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 600s
+    networks: [learnen-app]
+    logging: *default-logging
+
+  # Production reverse proxy / TLS termination. Optional profile: `proxy`.
+  # Requires API_DOMAIN / STORAGE_DOMAIN / ACME_EMAIL to be set.
+  caddy:
+    profiles: ['proxy']
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    environment:
+      API_DOMAIN: ${API_DOMAIN:-}
+      STORAGE_DOMAIN: ${STORAGE_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks: [learnen-edge, learnen-app]
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  mailpit_data:
+  ai_models:
+  caddy_data:
+  caddy_config:
+
+networks:
+  # Data tier (Postgres, Redis, MinIO API, migrate/backup/minio-init):
+  # reachable only from attached services (backend, infra one-shots). The
+  # production overlay sets `internal: true` (no external egress); the base
+  # stays non-internal because Docker silently drops host port bindings on
+  # internal networks, which would break the dev overlay's loopback ports.
+  learnen-data:
+    driver: bridge
+  # App tier: backend <-> ai-engine, backend <-> mailpit (dev), caddy -> backend.
+  # Non-internal so the backend retains SMTP egress in production.
+  learnen-app:
+    driver: bridge
+  # Edge tier: caddy <-> MinIO S3 API only. The MinIO console stays unreachable.
+  learnen-edge:
+    driver: bridge

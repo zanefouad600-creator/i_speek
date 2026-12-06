@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "learnen-ai-engine"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "fastapi>=0.115.0",
+    "faster-whisper>=1.2.1",
+    "httpx>=0.28.0",
+    "huggingface-hub>=0.25.0",
+    "kokoro>=0.9.4,<1.0.0",
+    "numpy>=1.26.0",
+    "pydantic-settings>=2.6.0",
+    "pronunciada>=1.1.7",
+    "python-multipart>=0.0.20",
+    "scipy>=1.11.0",
+    "soundfile>=0.12.1",
+    "torch>=2.5.0",
+    "transformers>=4.40.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
