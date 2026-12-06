@@ -14,9 +14,11 @@ htmlcov/
 .env
 .env.*
 
-# Model weights: large binaries, restored into a Docker volume (see docs/)
-models/
-artifacts/
+# Model weights: large binaries, restored into a Docker volume (see docs/).
+# Anchored to this directory's root: bare `models/` would also ignore the
+# app/models Python package (any-depth matching), keeping it out of Git.
+/models
+/artifacts
 
 # Local scratch output
 response.json
