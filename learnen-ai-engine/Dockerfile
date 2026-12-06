@@ -63,6 +63,10 @@ FROM deps AS runtime
 
 COPY app ./app
 
+# Fail the build if the app.models package is missing from the image
+# (regression guard for .dockerignore exclusions — see .dockerignore).
+RUN python -c "import app.models; print('app.models import OK')"
+
 RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser \
     && mkdir -p /app/models /app/artifacts \
     && chown -R appuser:appuser /app

@@ -10,8 +10,10 @@ __pycache__
 .mypy_cache
 
 # Model weights and generated artifacts are mounted volumes, never baked in.
-models
-artifacts
+# Anchored to the context root: bare `models`/`artifacts` patterns match at
+# ANY depth and would exclude the app.models Python package (app/models/).
+/models
+/artifacts
 
 # Local configuration and secrets.
 .env
