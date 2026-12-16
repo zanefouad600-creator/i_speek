@@ -3,7 +3,9 @@
 This document describes the HTTP contract of the AI Engine so the LearnEN
 Backend can integrate with it without inspecting the implementation.
 
-- **Base URL:** deployment-dependent. Examples use `http://localhost:8080`.
+- **Base URL:** deployment-dependent. Host-native examples use
+  `http://localhost:8081` because NeMo-Speech owns host port 8080; inside Docker
+  the backend reaches the engine at `http://ai-engine:8080` (container-internal).
 - **Authentication:** optional shared secret. When `AI_ENGINE_API_KEY` is set,
   every endpoint except `/`, `/health` and the docs routes requires an
   `X-API-Key` header with that exact value. The NestJS backend sends it
@@ -28,6 +30,10 @@ Backend can integrate with it without inspecting the implementation.
 | 6 | Vocabulary Image Generation | `POST` | `/api/v1/images/generate` |
 | 7 | Engine Health | `GET` | `/health` |
 | 8 | Engine Root | `GET` | `/` |
+| 9 | Unified Speech Assessment (NeMo + Pronunciada) | `POST` | `/api/v1/speech/assess` |
+| 10 | Unified Speech Health | `GET` | `/api/v1/speech/health` |
+| 11 | Real-time Streaming Speech Assessment | `WS` | `/api/v1/speech/stream` |
+| 12 | Streaming Demo (loopback only) | `GET` | `/api/v1/speech/streaming/demo` |
 
 ---
 
@@ -69,7 +75,7 @@ Request-validation errors (`422`) use the standard validation list:
 
 **Method and endpoint:** `POST /tts/generate`
 
-**Authentication:** none.
+**Authentication:** `X-API-Key` required when `AI_ENGINE_API_KEY` is set.
 
 ### Input
 
@@ -135,7 +141,7 @@ each word in that audio.
 
 **Method and endpoint:** `POST /tts/generate-and-align`
 
-**Authentication:** none.
+**Authentication:** `X-API-Key` required when `AI_ENGINE_API_KEY` is set.
 
 ### Input
 
@@ -211,7 +217,7 @@ and return sentence-, word-, phone-, and syllable-level results.
 
 **Method and endpoint:** `POST /api/v1/pronunciation/assess`
 
-**Authentication:** none.
+**Authentication:** `X-API-Key` required when `AI_ENGINE_API_KEY` is set.
 
 ### Input
 
@@ -355,7 +361,7 @@ model.
 
 **Method and endpoint:** `GET /api/v1/pronunciation/health`
 
-**Authentication:** none.
+**Authentication:** `X-API-Key` required when `AI_ENGINE_API_KEY` is set.
 
 ### Input
 
@@ -394,7 +400,7 @@ pronunciation model.
 
 **Method and endpoint:** `GET /api/v1/pronunciation/model-info`
 
-**Authentication:** none.
+**Authentication:** `X-API-Key` required when `AI_ENGINE_API_KEY` is set.
 
 ### Input
 
@@ -606,6 +612,74 @@ None.
 
 ---
 
+## 9. Unified Speech Assessment (NeMo + Pronunciada)
+
+**Purpose:** Run one recording through the NVIDIA NeMo-Speech streaming ASR
+server and the Pronunciada pronunciation scorer, then return both results plus
+a plain word-level comparison.
+
+The two models are intentionally independent:
+
+- **NeMo** receives only audio and returns what it heard.
+- **Pronunciada** receives the original audio **and** the supplied
+  `reference_text`; it computes its own word/phone/syllable alignment.
+- NeMo timestamps and the NeMo transcript are **never** sent to Pronunciada.
+
+**Method and endpoint:** `POST /api/v1/speech/assess`
+
+**Authentication:** `X-API-Key` required when `AI_ENGINE_API_KEY` is set.
+
+### Input
+
+`Content-Type: multipart/form-data`
+
+| Field | Type | Required | Constraints |
+|---|---|---|---|
+| `audio` | file | Yes | Complete WAV; mono or stereo; ≥ 8000 Hz; 0.3–30 s; max 10 MB |
+| `reference_text` | string | Yes | Non-blank; ≤ 500 characters (configured limit) |
+| `language` | string | No | Default `en`; same supported set as pronunciation |
+| `strictness` | number | No | `0.0`–`1.0`; default `0.5` |
+
+```bash
+curl -X POST "http://localhost:8081/api/v1/speech/assess" \
+  -H "X-API-Key: $AI_ENGINE_API_KEY" \
+  -F "audio=@clip.wav;type=audio/wav" \
+  -F "reference_text=The student is learning English."
+```
+
+### Output
+
+`200 OK` for `completed` or `partial`; `503` with the same body shape when
+**both** models fail. Input validation failures return `422`.
+
+Key fields:
+
+| Field | Description |
+|---|---|
+| `status` | `completed` (both succeeded), `partial` (one succeeded), `failed` (both failed) |
+| `asr` | `status`, `transcript`, partial count/transcripts, `word_timestamps`, latency, model, `session.*`, `raw_completed_event`, `error` |
+| `pronunciation` | `status`, full `PronunciationResponse` (sentence/words/phones/syllables/coaching/warnings/audio_quality/metadata), latency, `error` |
+| `comparison` | normalized word-level similarity, matched/missing/extra words |
+| `metadata` | ASR model, pronunciation model, device, sample rate, duration, component and total latency |
+
+Each model has its own `status`; a failure in one never hides the other. Errors
+are returned verbatim (exception type + message), never replaced with zero or
+null scores.
+
+### NeMo configuration
+
+| Variable | Default |
+|---|---|
+| `LEARNEN_NEMO_WS_URL` | `ws://127.0.0.1:8080/v1/audio/transcriptions/realtime` |
+| `LEARNEN_NEMO_ASR_MODEL` | `nemotron-speech-streaming-en-0.6b.q8_0.gguf` |
+| `LEARNEN_NEMO_SAMPLE_RATE` | `16000` |
+| `LEARNEN_NEMO_TIMEOUT_SECONDS` | `120` |
+| `LEARNEN_NEMO_CONNECT_TIMEOUT_SECONDS` | `10` |
+| `LEARNEN_NEMO_FRAME_MS` | `100` |
+| `LEARNEN_API_PORT` | `8081` (used by `scripts/run_dev.ps1`) |
+
+---
+
 ## Integration notes
 
 - **No client authentication** is required by any endpoint in this AI Engine.
@@ -623,13 +697,148 @@ None.
 - **Validation limits are enforced by the server.** The documented ranges above
   reflect the actual request models and service checks.
 
+## 11. Real-time Streaming Speech Assessment
+
+**Purpose:** Continuously stream microphone PCM16 audio to the NVIDIA NeMo-Speech
+realtime ASR server, automatically detect utterance boundaries with server-side
+VAD endpointing, and assess each completed utterance with Pronunciada — all
+within a single WebSocket session without a Stop button triggering assessment.
+
+**Method and endpoint:** `WS /api/v1/speech/stream`
+
+**Authentication:**
+- Native/mobile clients: `X-API-Key` header (or `Authorization: Bearer`) with
+  the value of `AI_ENGINE_API_KEY`. The key is sent server-to-server and is
+  **never** exposed to the mobile application.
+- Local browser demo: a short-lived, HttpOnly, SameSite=Strict cookie set by
+  `/api/v1/speech/streaming/demo`. The demo page itself does not contain the
+  API key. The demo route rejects non-loopback clients.
+- When `AI_ENGINE_API_KEY` is not set, only loopback clients with a same-origin
+  Origin header may connect (development mode).
+
+**Audio format:** Binary WebSocket frames, PCM16 little-endian, mono,
+16000 Hz, 100 ms frames (or any multiple thereof). The frontend is responsible
+for resampling/downmixing microphone audio to this format.
+
+### Session lifecycle
+
+1. Client opens the WebSocket with authentication headers/cookie.
+2. Client sends the first message as JSON: a `session.config` control message
+   (audio must **not** be sent before this).
+3. Server replies with `session.started` then `session.ready`.
+4. Client sends binary PCM16 audio frames continuously.
+5. Server forwards frames to NeMo and emits `transcription.started`,
+   `transcription.delta` (partials) events as NeMo produces them.
+6. Local VAD endpointing detects trailing silence and automatically commits
+   the utterance to NeMo; the server emits `transcription.completed` with the
+   final transcript and word timestamps.
+7. The original PCM audio for that utterance is sent to Pronunciada with the
+   current reference text; the server emits
+   `pronunciation.processing`, then `pronunciation.completed` or
+   `pronunciation.failed`.
+8. The microphone session stays open; steps 4–7 repeat for each utterance.
+9. Client may send `reference.update` at any time to change the reference text
+   for the next utterance.
+10. Client sends `session.close` or disconnects; the server cleans up the
+    NeMo socket and drops all in-memory audio.
+
+### Client → server messages
+
+| Message | Type | Fields | Description |
+|---|---|---|---|
+| `session.config` | `"session.config"` | `sample_rate`, `format` (`"pcm16le"`), `channels` (`1`), `frame_ms`, `language`, `reference_text` (optional), `strictness` (optional) | Required first message. Configures the session. |
+| Binary audio | — | raw PCM16LE bytes | Continuous microphone frames. Sent after `session.config`. |
+| `reference.update` | `"reference.update"` | `reference_text` | Changes the reference text for the next utterance. |
+| `ping` | `"ping"` | — | Keepalive; server replies with `pong`. |
+| `session.close` | `"session.close"` | `reason` (optional) | Client-initiated session close. |
+
+### Server → client events
+
+| Event | Type | Fields |
+|---|---|---|
+| `session.started` | `"session.started"` | `session_id`, `audio` (format, sample_rate, channels, frame_ms), `limits` |
+| `session.ready` | `"session.ready"` | `session_id`, `nemo_model`, `nemo_sample_rate`, `language`, `reference_text` |
+| `transcription.started` | `"transcription.started"` | `session_id`, `utterance_id` |
+| `transcription.delta` | `"transcription.delta"` | `session_id`, `utterance_id`, `delta`, `text`, `audio_seconds` |
+| `transcription.completed` | `"transcription.completed"` | `session_id`, `utterance_id`, `text`, `words`, `audio_seconds`, `reference_text` |
+| `transcription.failed` | `"transcription.failed"` | `session_id`, `utterance_id`, `code`, `error` |
+| `pronunciation.processing` | `"pronunciation.processing"` | `session_id`, `utterance_id` |
+| `pronunciation.completed` | `"pronunciation.completed"` | `session_id`, `utterance_id`, `reference_text`, `result` (full `PronunciationResponse`) |
+| `pronunciation.failed` | `"pronunciation.failed"` | `session_id`, `utterance_id`, `code`, `error` |
+| `pronunciation.skipped` | `"pronunciation.skipped"` | `session_id`, `utterance_id`, `code`, `reason` |
+| `reference.updated` | `"reference.updated"` | `session_id`, `reference_text`, `applies_to` (`"next"`) |
+| `session.error` | `"session.error"` | `session_id`, `code`, `message`, `fatal` |
+| `session.ended` | `"session.ended"` | `session_id`, `reason` |
+| `pong` | `"pong"` | `session_id` |
+
+> A `Pronunciada` failure emits `pronunciation.failed` but does **not**
+> terminate the NeMo streaming session. The microphone stays open and the next
+> utterance is still assessed. A NeMo failure emits `session.error` with
+> `fatal: true` and ends the session.
+
+### Session limits (configurable via environment)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `LEARNEN_STREAMING_ENABLED` | `true` | Enable/disable the streaming endpoint |
+| `LEARNEN_STREAMING_MAX_SESSIONS` | `4` | Maximum concurrent streaming sessions |
+| `LEARNEN_STREAMING_MAX_SESSION_SECONDS` | `600` | Maximum session lifetime |
+| `LEARNEN_STREAMING_SILENCE_MS` | `800` | Trailing silence that ends an utterance |
+| `LEARNEN_STREAMING_PRE_ROLL_MS` | `250` | Audio kept before utterance onset |
+| `LEARNEN_STREAMING_POST_ROLL_MS` | `150` | Audio kept after utterance end |
+| `LEARNEN_STREAMING_MIN_UTTERANCE_MS` | `300` | Minimum utterance duration for assessment |
+| `LEARNEN_STREAMING_MAX_UTTERANCE_MS` | `15000` | Maximum utterance before forced commit |
+| `LEARNEN_STREAMING_VAD_THRESHOLD` | `0.015` | Energy VAD threshold (0–1) |
+| `LEARNEN_STREAMING_ASSESSMENT_CONCURRENCY` | `1` | Max concurrent Pronunciada assessments |
+| `LEARNEN_STREAMING_ASSESSMENT_QUEUE_SIZE` | `4` | Max queued assessments waiting for Pronunciada |
+
+### Example session (browser)
+
+```javascript
+const ws = new WebSocket("ws://localhost:8081/api/v1/speech/stream");
+ws.binaryType = "arraybuffer";
+
+// 1. Configure the session (must be first)
+ws.send(JSON.stringify({
+  type: "session.config",
+  sample_rate: 16000,
+  format: "pcm16le",
+  channels: 1,
+  frame_ms: 100,
+  language: "en",
+  reference_text: "The student is learning English.",
+}));
+
+// 2. Send PCM16 microphone frames continuously
+ws.send(pcm16Bytes); // from MediaRecorder / ScriptProcessorNode
+
+// 3. Handle events
+ws.onmessage = (event) => {
+  const msg = JSON.parse(event.data);
+  if (msg.type === "transcription.delta") renderPartial(msg.text);
+  if (msg.type === "transcription.completed") renderFinal(msg.text);
+  if (msg.type === "pronunciation.completed") renderScore(msg.result.sentence.score);
+};
+```
+
+### Error responses
+
+WebSocket failures are reported as `session.error` events with `fatal: true`,
+followed by `session.ended`. The server closes the WebSocket with code 1008
+(policy violation) for unauthenticated or non-loopback demo connections, and
+1011 (internal error) when NeMo is unavailable.
+
+---
+
 ## Verification status
 
-All eight endpoints documented above are implemented and registered in the
-application. Automated tests cover the TTS, alignment, pronunciation, and image
-generation contracts, including their error responses.
+All documented endpoints are implemented and registered in the application.
+Automated tests cover the TTS, alignment, pronunciation, image generation, and
+unified speech-assessment contracts, including their error responses.
 
-One external dependency remains environment-specific: real image generation
-requires `LEARNEN_KAGGLE_AI_URL` to point at a running external image server.
-Without that configuration the endpoint correctly returns `503`. No documented
+Two external dependencies remain environment-specific: real image generation
+requires `LEARNEN_KAGGLE_AI_URL` to point at a running external image server,
+and unified speech assessment requires the local NeMo-Speech server at
+`LEARNEN_NEMO_WS_URL`. When either is unavailable, the affected component
+reports its real error instead of returning fabricated output. No documented
 endpoint is a stub or placeholder.

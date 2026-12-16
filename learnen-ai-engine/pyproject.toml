@@ -21,6 +21,7 @@ dependencies = [
     "torch>=2.5.0",
     "transformers>=4.40.0",
     "uvicorn[standard]>=0.32.0",
+    "websockets>=13.0",
 ]
 
 [project.optional-dependencies]
@@ -30,3 +31,8 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["app*"]
+
+[tool.pytest.ini_options]
+markers = [
+    "live: requires local NeMo-Speech and the AI Engine to be running",
+]

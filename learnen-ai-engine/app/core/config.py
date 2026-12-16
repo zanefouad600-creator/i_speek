@@ -37,6 +37,46 @@ class Settings(BaseSettings):
     alignment_device: str = "auto"
     alignment_sample_rate: int = 16000  # Wav2Vec2 يتوقع 16 kHz
 
+    # --- NVIDIA NeMo-Speech (streaming ASR over WebSocket) ---
+    # Points at the local CPU server. The server owns 8080; the AI Engine must
+    # therefore bind a different host port (see api_port below).
+    nemo_ws_url: str = "ws://127.0.0.1:8080/v1/audio/transcriptions/realtime"
+    nemo_asr_model: str = "nemotron-speech-streaming-en-0.6b.q8_0.gguf"
+    nemo_sample_rate: int = 16000
+    nemo_language: str = "en"
+    nemo_timeout_seconds: float = 120.0
+    nemo_connect_timeout_seconds: float = 10.0
+    nemo_frame_ms: int = 100
+
+    # --- Real-time streaming speech assessment (WebSocket) ---
+    # The backend streams PCM16 to NeMo continuously, endpoints utterances
+    # locally with an energy VAD, and commits one NeMo segment per utterance.
+    streaming_enabled: bool = True
+    streaming_max_sessions: int = 4
+    streaming_config_timeout_seconds: float = 15.0
+    streaming_max_session_seconds: float = 600.0
+    streaming_max_frame_bytes: int = 65536
+    streaming_analysis_frame_ms: int = 100
+    streaming_silence_ms: int = 800
+    streaming_pre_roll_ms: int = 250
+    streaming_post_roll_ms: int = 150
+    streaming_min_utterance_ms: int = 300
+    streaming_max_utterance_ms: int = 15000
+    streaming_vad_threshold: float = 0.015
+    streaming_vad_adaptive: bool = True
+    streaming_vad_noise_multiplier: float = 3.0
+    streaming_max_pending_finals: int = 4
+    streaming_final_timeout_seconds: float = 30.0
+    streaming_assessment_concurrency: int = 1
+    streaming_assessment_queue_size: int = 4
+    streaming_assessment_timeout_seconds: float = 120.0
+    streaming_demo_enabled: bool = True
+    streaming_demo_token_ttl_seconds: int = 3600
+
+    # --- Local API bind (documentation; the uvicorn CLI flag wins) ---
+    api_host: str = "127.0.0.1"
+    api_port: int = 8081
+
     # --- Pronunciada (Pronunciation Assessment) ---
     # مجلد الـ cache الذي تخزّن فيه المكتبة النموذج (يُمرَّر لها عبر PRONUNCIADA_CACHE)
     pronunciation_model_dir: Path = BASE_DIR / "models" / "pronunciation"

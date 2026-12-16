@@ -1,0 +1,1233 @@
+{
+  "status": "completed",
+  "reference_text": "The student is learning English because clear communication opens new opportunities.",
+  "asr": {
+    "status": "completed",
+    "transcript": "The student is learning English because clear communication opens new opportunities",
+    "partial_events_count": 35,
+    "partial_transcripts": [
+      "The",
+      "student",
+      "is",
+      "learning",
+      "Eng",
+      "lish",
+      "because",
+      "clear",
+      "commun",
+      "icat",
+      "ion",
+      "opens",
+      "new",
+      "opportun",
+      "ities"
+    ],
+    "word_timestamps": [
+      {
+        "text": "The",
+        "start": 0.16,
+        "end": 0.24
+      },
+      {
+        "text": "student",
+        "start": 0.64,
+        "end": 0.72
+      },
+      {
+        "text": "is",
+        "start": 0.8,
+        "end": 0.88
+      },
+      {
+        "text": "learning",
+        "start": 1.12,
+        "end": 1.2
+      },
+      {
+        "text": "English",
+        "start": 1.52,
+        "end": 1.68
+      },
+      {
+        "text": "because",
+        "start": 2.08,
+        "end": 2.16
+      },
+      {
+        "text": "clear",
+        "start": 2.72,
+        "end": 2.8
+      },
+      {
+        "text": "communication",
+        "start": 2.96,
+        "end": 3.44
+      },
+      {
+        "text": "opens",
+        "start": 3.68,
+        "end": 3.84
+      },
+      {
+        "text": "new",
+        "start": 4.16,
+        "end": 4.24
+      },
+      {
+        "text": "opportunities",
+        "start": 4.32,
+        "end": 4.72
+      }
+    ],
+    "latency_ms": 6996.8,
+    "connect_ms": 4.7,
+    "audio_seconds": 5.785,
+    "model": "nemotron-speech-streaming-en-0.6b.q8_0.gguf",
+    "sample_rate": 16000,
+    "commit_acknowledged": false,
+    "commit_sent": true,
+    "event_types": [
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.delta",
+      "conversation.item.input_audio_transcription.completed"
+    ],
+    "session_created": {
+      "event_id": "event_103",
+      "session": {
+        "input_audio_format": "pcm16",
+        "model": "nemotron-speech-streaming-en-0.6b.q8_0.gguf",
+        "sample_rate": 16000
+      },
+      "type": "session.created"
+    },
+    "session_updated": {
+      "event_id": "event_104",
+      "session": {
+        "language": "en",
+        "sample_rate": 16000,
+        "word_timestamps": true
+      },
+      "type": "session.updated"
+    },
+    "raw_completed_event": {
+      "audio_processed": 5.784999847412109,
+      "event_id": "event_140",
+      "transcript": "The student is learning English because clear communication opens new opportunities",
+      "type": "conversation.item.input_audio_transcription.completed",
+      "words": [
+        {
+          "confidence": 1,
+          "end": 0.24,
+          "start": 0.16,
+          "word": "The"
+        },
+        {
+          "confidence": 1,
+          "end": 0.72,
+          "start": 0.64,
+          "word": "student"
+        },
+        {
+          "confidence": 1,
+          "end": 0.88,
+          "start": 0.8,
+          "word": "is"
+        },
+        {
+          "confidence": 1,
+          "end": 1.2,
+          "start": 1.12,
+          "word": "learning"
+        },
+        {
+          "confidence": 1,
+          "end": 1.68,
+          "start": 1.52,
+          "word": "English"
+        },
+        {
+          "confidence": 1,
+          "end": 2.16,
+          "start": 2.08,
+          "word": "because"
+        },
+        {
+          "confidence": 1,
+          "end": 2.8,
+          "start": 2.72,
+          "word": "clear"
+        },
+        {
+          "confidence": 1,
+          "end": 3.44,
+          "start": 2.96,
+          "word": "communication"
+        },
+        {
+          "confidence": 1,
+          "end": 3.84,
+          "start": 3.68,
+          "word": "opens"
+        },
+        {
+          "confidence": 1,
+          "end": 4.24,
+          "start": 4.16,
+          "word": "new"
+        },
+        {
+          "confidence": 1,
+          "end": 4.72,
+          "start": 4.32,
+          "word": "opportunities"
+        }
+      ]
+    },
+    "error": null
+  },
+  "pronunciation": {
+    "status": "completed",
+    "result": {
+      "language": "en",
+      "reference_text": "The student is learning English because clear communication opens new opportunities.",
+      "sentence": {
+        "prob": 0.9896,
+        "score": 99.0,
+        "strictness": 0.5,
+        "fluency": 0.9341,
+        "completeness": 1.0,
+        "nativeness": 0.8697,
+        "scores": {
+          "accuracy": 0.8866,
+          "fluency": 0.9341,
+          "prosodic": 0.8741,
+          "total": 0.8415
+        }
+      },
+      "words": [
+        {
+          "text": "The",
+          "prob": 0.9972,
+          "score": 99.7,
+          "start": 0.11,
+          "end": 0.19,
+          "omitted": false,
+          "present_prob": 0.9991,
+          "sounds_prob": 0.9981,
+          "stress_prob": null,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "ð",
+              "prob": 0.9922,
+              "start": 0.11,
+              "end": 0.13,
+              "heard": null
+            },
+            {
+              "ipa": "ə",
+              "prob": 0.9903,
+              "start": 0.17,
+              "end": 0.19,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 0.11,
+              "end": 0.19,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "student",
+          "prob": 0.9833,
+          "score": 98.3,
+          "start": 0.25,
+          "end": 0.65,
+          "omitted": false,
+          "present_prob": 0.9983,
+          "sounds_prob": 0.9851,
+          "stress_prob": 0.9996,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "s",
+              "prob": 0.999,
+              "start": 0.25,
+              "end": 0.29,
+              "heard": null
+            },
+            {
+              "ipa": "t",
+              "prob": 0.9993,
+              "start": 0.33,
+              "end": 0.37,
+              "heard": null
+            },
+            {
+              "ipa": "u",
+              "prob": 0.9981,
+              "start": 0.41,
+              "end": 0.43,
+              "heard": null
+            },
+            {
+              "ipa": "d",
+              "prob": 0.9975,
+              "start": 0.49,
+              "end": 0.51,
+              "heard": null
+            },
+            {
+              "ipa": "ə",
+              "prob": 0.9961,
+              "start": 0.53,
+              "end": 0.55,
+              "heard": null
+            },
+            {
+              "ipa": "n",
+              "prob": 0.9969,
+              "start": 0.55,
+              "end": 0.59,
+              "heard": null
+            },
+            {
+              "ipa": "t",
+              "prob": 0.9989,
+              "start": 0.63,
+              "end": 0.65,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 0.25,
+              "end": 0.43,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": 0.9922,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 0.49,
+              "end": 0.65,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "is",
+          "prob": 0.999,
+          "score": 99.9,
+          "start": 0.69,
+          "end": 0.81,
+          "omitted": false,
+          "present_prob": 0.9997,
+          "sounds_prob": 0.9993,
+          "stress_prob": null,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "ɪ",
+              "prob": 0.9995,
+              "start": 0.69,
+              "end": 0.73,
+              "heard": null
+            },
+            {
+              "ipa": "z",
+              "prob": 0.9972,
+              "start": 0.79,
+              "end": 0.81,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 0.69,
+              "end": 0.81,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "learning",
+          "prob": 0.9923,
+          "score": 99.2,
+          "start": 0.87,
+          "end": 1.21,
+          "omitted": false,
+          "present_prob": 0.9999,
+          "sounds_prob": 0.9927,
+          "stress_prob": 0.9982,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "l",
+              "prob": 0.9996,
+              "start": 0.87,
+              "end": 0.91,
+              "heard": null
+            },
+            {
+              "ipa": "ɜ˞",
+              "prob": 0.9976,
+              "start": 0.95,
+              "end": 1.03,
+              "heard": null
+            },
+            {
+              "ipa": "n",
+              "prob": 0.9988,
+              "start": 1.07,
+              "end": 1.09,
+              "heard": null
+            },
+            {
+              "ipa": "ɪ",
+              "prob": 0.9984,
+              "start": 1.13,
+              "end": 1.15,
+              "heard": null
+            },
+            {
+              "ipa": "ŋ",
+              "prob": 0.9988,
+              "start": 1.19,
+              "end": 1.21,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 0.87,
+              "end": 1.03,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": 0.965,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 1.07,
+              "end": 1.21,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "English",
+          "prob": 0.9679,
+          "score": 96.8,
+          "start": 1.29,
+          "end": 1.61,
+          "omitted": false,
+          "present_prob": 0.999,
+          "sounds_prob": 0.9689,
+          "stress_prob": 0.9993,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "ɪ",
+              "prob": 0.9972,
+              "start": 1.29,
+              "end": 1.31,
+              "heard": null
+            },
+            {
+              "ipa": "ŋ",
+              "prob": 0.9982,
+              "start": 1.35,
+              "end": 1.39,
+              "heard": null
+            },
+            {
+              "ipa": "g",
+              "prob": 0.9965,
+              "start": 1.39,
+              "end": 1.43,
+              "heard": null
+            },
+            {
+              "ipa": "l",
+              "prob": 0.9976,
+              "start": 1.43,
+              "end": 1.47,
+              "heard": null
+            },
+            {
+              "ipa": "ɪ",
+              "prob": 0.9983,
+              "start": 1.51,
+              "end": 1.53,
+              "heard": null
+            },
+            {
+              "ipa": "ʃ",
+              "prob": 0.999,
+              "start": 1.57,
+              "end": 1.61,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 1.29,
+              "end": 1.39,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": 0.9865,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 1.39,
+              "end": 1.61,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "because",
+          "prob": 0.9792,
+          "score": 97.9,
+          "start": 1.65,
+          "end": 2.11,
+          "omitted": false,
+          "present_prob": 0.9974,
+          "sounds_prob": 0.9821,
+          "stress_prob": 0.9983,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "b",
+              "prob": 0.9988,
+              "start": 1.65,
+              "end": 1.69,
+              "heard": null
+            },
+            {
+              "ipa": "ɪ",
+              "prob": 0.9984,
+              "start": 1.71,
+              "end": 1.73,
+              "heard": null
+            },
+            {
+              "ipa": "k",
+              "prob": 0.9986,
+              "start": 1.79,
+              "end": 1.83,
+              "heard": null
+            },
+            {
+              "ipa": "ɔ",
+              "prob": 0.978,
+              "start": 1.91,
+              "end": 1.93,
+              "heard": null
+            },
+            {
+              "ipa": "z",
+              "prob": 0.9958,
+              "start": 2.09,
+              "end": 2.11,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 1.65,
+              "end": 1.73,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 1.79,
+              "end": 2.11,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": 0.9667,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "clear",
+          "prob": 0.9933,
+          "score": 99.3,
+          "start": 2.17,
+          "end": 2.45,
+          "omitted": false,
+          "present_prob": 0.9979,
+          "sounds_prob": 0.9955,
+          "stress_prob": null,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "k",
+              "prob": 0.9995,
+              "start": 2.17,
+              "end": 2.19,
+              "heard": null
+            },
+            {
+              "ipa": "l",
+              "prob": 0.9985,
+              "start": 2.23,
+              "end": 2.27,
+              "heard": null
+            },
+            {
+              "ipa": "ɪ",
+              "prob": 0.9982,
+              "start": 2.31,
+              "end": 2.33,
+              "heard": null
+            },
+            {
+              "ipa": "ɹ",
+              "prob": 0.9964,
+              "start": 2.41,
+              "end": 2.45,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 2.17,
+              "end": 2.45,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "communication",
+          "prob": 0.9658,
+          "score": 96.6,
+          "start": 2.51,
+          "end": 3.33,
+          "omitted": false,
+          "present_prob": 0.9998,
+          "sounds_prob": 0.9851,
+          "stress_prob": 0.9621,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "k",
+              "prob": 0.9995,
+              "start": 2.51,
+              "end": 2.55,
+              "heard": null
+            },
+            {
+              "ipa": "ə",
+              "prob": 0.9873,
+              "start": 2.59,
+              "end": 2.61,
+              "heard": null
+            },
+            {
+              "ipa": "m",
+              "prob": 0.9977,
+              "start": 2.65,
+              "end": 2.69,
+              "heard": null
+            },
+            {
+              "ipa": "j",
+              "prob": 0.9988,
+              "start": 2.73,
+              "end": 2.75,
+              "heard": null
+            },
+            {
+              "ipa": "u",
+              "prob": 0.9967,
+              "start": 2.75,
+              "end": 2.79,
+              "heard": null
+            },
+            {
+              "ipa": "n",
+              "prob": 0.9961,
+              "start": 2.83,
+              "end": 2.85,
+              "heard": null
+            },
+            {
+              "ipa": "ə",
+              "prob": 0.992,
+              "start": 2.87,
+              "end": 2.89,
+              "heard": null
+            },
+            {
+              "ipa": "k",
+              "prob": 0.998,
+              "start": 2.93,
+              "end": 2.97,
+              "heard": null
+            },
+            {
+              "ipa": "eɪ",
+              "prob": 0.9984,
+              "start": 3.03,
+              "end": 3.11,
+              "heard": null
+            },
+            {
+              "ipa": "ʃ",
+              "prob": 0.9977,
+              "start": 3.19,
+              "end": 3.21,
+              "heard": null
+            },
+            {
+              "ipa": "ə",
+              "prob": 0.9957,
+              "start": 3.25,
+              "end": 3.27,
+              "heard": null
+            },
+            {
+              "ipa": "n",
+              "prob": 0.996,
+              "start": 3.29,
+              "end": 3.33,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 2.51,
+              "end": 2.61,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 2.65,
+              "end": 2.79,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 2,
+              "stress_prob": null,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 2.83,
+              "end": 2.89,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 2.93,
+              "end": 3.11,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": 0.473,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 3.19,
+              "end": 3.33,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "opens",
+          "prob": 0.9845,
+          "score": 98.5,
+          "start": 3.39,
+          "end": 3.73,
+          "omitted": false,
+          "present_prob": 1.0,
+          "sounds_prob": 0.9846,
+          "stress_prob": 0.9995,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "oʊ",
+              "prob": 0.9982,
+              "start": 3.39,
+              "end": 3.47,
+              "heard": null
+            },
+            {
+              "ipa": "p",
+              "prob": 0.998,
+              "start": 3.51,
+              "end": 3.53,
+              "heard": null
+            },
+            {
+              "ipa": "ə",
+              "prob": 0.9972,
+              "start": 3.57,
+              "end": 3.59,
+              "heard": null
+            },
+            {
+              "ipa": "n",
+              "prob": 0.9987,
+              "start": 3.61,
+              "end": 3.65,
+              "heard": null
+            },
+            {
+              "ipa": "z",
+              "prob": 0.9937,
+              "start": 3.71,
+              "end": 3.73,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 3.39,
+              "end": 3.47,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": 0.9915,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 3.51,
+              "end": 3.73,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "new",
+          "prob": 0.9995,
+          "score": 99.9,
+          "start": 3.81,
+          "end": 3.89,
+          "omitted": false,
+          "present_prob": 0.9996,
+          "sounds_prob": 0.9999,
+          "stress_prob": null,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "n",
+              "prob": 0.9995,
+              "start": 3.81,
+              "end": 3.83,
+              "heard": null
+            },
+            {
+              "ipa": "u",
+              "prob": 0.9966,
+              "start": 3.87,
+              "end": 3.89,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 3.81,
+              "end": 3.89,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        },
+        {
+          "text": "opportunities",
+          "prob": 0.9657,
+          "score": 96.6,
+          "start": 4.05,
+          "end": 4.89,
+          "omitted": false,
+          "present_prob": 0.9994,
+          "sounds_prob": 0.97,
+          "stress_prob": 0.9881,
+          "tone_prob": null,
+          "length_prob": null,
+          "phones": [
+            {
+              "ipa": "ɑ",
+              "prob": 0.9964,
+              "start": 4.05,
+              "end": 4.07,
+              "heard": null
+            },
+            {
+              "ipa": "p",
+              "prob": 0.9972,
+              "start": 4.17,
+              "end": 4.19,
+              "heard": null
+            },
+            {
+              "ipa": "ɜ˞",
+              "prob": 0.9919,
+              "start": 4.23,
+              "end": 4.31,
+              "heard": null
+            },
+            {
+              "ipa": "t",
+              "prob": 0.9982,
+              "start": 4.31,
+              "end": 4.33,
+              "heard": null
+            },
+            {
+              "ipa": "u",
+              "prob": 0.9935,
+              "start": 4.41,
+              "end": 4.45,
+              "heard": null
+            },
+            {
+              "ipa": "n",
+              "prob": 0.9947,
+              "start": 4.49,
+              "end": 4.53,
+              "heard": null
+            },
+            {
+              "ipa": "ə",
+              "prob": 0.9926,
+              "start": 4.55,
+              "end": 4.57,
+              "heard": null
+            },
+            {
+              "ipa": "t",
+              "prob": 0.9956,
+              "start": 4.59,
+              "end": 4.61,
+              "heard": null
+            },
+            {
+              "ipa": "i",
+              "prob": 0.9984,
+              "start": 4.65,
+              "end": 4.67,
+              "heard": null
+            },
+            {
+              "ipa": "z",
+              "prob": 0.983,
+              "start": 4.85,
+              "end": 4.89,
+              "heard": null
+            }
+          ],
+          "syllables": [
+            {
+              "text": "",
+              "start": 4.05,
+              "end": 4.07,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 2,
+              "stress_prob": null,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 4.17,
+              "end": 4.31,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 4.31,
+              "end": 4.45,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 1,
+              "stress_prob": 0.7699,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 4.49,
+              "end": 4.57,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            },
+            {
+              "text": "",
+              "start": 4.59,
+              "end": 4.89,
+              "tone_expected": null,
+              "tone_heard": null,
+              "tone_prob": null,
+              "stress_expected": 0,
+              "stress_prob": null,
+              "prob": null
+            }
+          ]
+        }
+      ],
+      "coaching": [
+        {
+          "schema_version": 2,
+          "schema_minor": 6,
+          "kind": "substitution",
+          "word": "opportunities",
+          "word_index": 10,
+          "syllable_index": 4,
+          "phone_index": 9,
+          "position": "final",
+          "expected": "z",
+          "heard": null,
+          "expected_ipa": "z",
+          "heard_ipa": null,
+          "diff_keys": [],
+          "error_prob": 0.5596,
+          "prob": 0.983,
+          "confidence": null,
+          "start": 4.85,
+          "end": 4.89,
+          "gate": {
+            "error_prob": 0.5596,
+            "candidate": "s",
+            "heard_post": 0.0003,
+            "log_ratio": -7.045
+          },
+          "features": []
+        },
+        {
+          "schema_version": 2,
+          "schema_minor": 6,
+          "kind": "mispronounced_word",
+          "word": "opportunities",
+          "word_index": 10,
+          "syllable_index": null,
+          "phone_index": null,
+          "position": null,
+          "expected": "opportunities",
+          "heard": null,
+          "expected_ipa": null,
+          "heard_ipa": null,
+          "diff_keys": [],
+          "error_prob": 0.5596,
+          "prob": 0.9657,
+          "confidence": null,
+          "start": 4.05,
+          "end": 4.89,
+          "gate": null,
+          "n_sounds_flagged": 1,
+          "features": []
+        }
+      ],
+      "warnings": [],
+      "audio_quality": {
+        "schema_version": 1,
+        "duration_s": 5.785,
+        "clipped_share": 0.0,
+        "peak_dbfs": -3.7019,
+        "noise_db": -120.0,
+        "speech_db": -24.562,
+        "snr_db": 105.1301,
+        "speech_s": 4.82,
+        "speech_share": 0.8339,
+        "lead_sil_s": 0.12,
+        "trail_sil_s": 0.845,
+        "expected_s": 4.608,
+        "speech_ratio": 1.046,
+        "issues": [],
+        "retry_recommended": false
+      },
+      "metadata": {
+        "model": "zipa-small-crctc-500k",
+        "precision": "q4",
+        "language": "en",
+        "audio_duration": 5.785,
+        "audio_sample_rate": 16000,
+        "audio_channels": 1,
+        "processing_ms": 1090.9,
+        "timing_ms": {
+          "g2p": 2.12,
+          "load": 1.38,
+          "audio_check": 6.81,
+          "fbank": 61.38,
+          "model": 503.3,
+          "adapter": 4.21,
+          "align": 80.74,
+          "features": 41.36,
+          "delivery": 173.8,
+          "calibrate": 74.97,
+          "sentence_head": 16.32,
+          "prosody": 45.2,
+          "assemble": 4.83,
+          "total": 1031.12
+        }
+      }
+    },
+    "latency_ms": 7094.3,
+    "error": null
+  },
+  "comparison": {
+    "reference_text": "The student is learning English because clear communication opens new opportunities.",
+    "recognized_text": "The student is learning English because clear communication opens new opportunities",
+    "similarity": 1.0,
+    "reference_words": 11,
+    "recognized_words": 11,
+    "matched_words": 11,
+    "missing_words": [],
+    "extra_words": [],
+    "error": null
+  },
+  "metadata": {
+    "asr_model": "nemotron-speech-streaming-en-0.6b.q8_0.gguf",
+    "pronunciation_model": "zipa-small-crctc-500k",
+    "device": "cpu",
+    "sample_rate": 16000,
+    "duration_seconds": 5.785,
+    "total_latency_ms": 7097.6,
+    "asr_latency_ms": 6996.8,
+    "pronunciation_latency_ms": 7094.3
+  }
+}

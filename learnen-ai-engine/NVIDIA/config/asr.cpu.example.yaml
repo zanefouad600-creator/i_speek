@@ -1,0 +1,20 @@
+# NeMo-Speech.cpp ASR configuration for Windows CPU experiments.
+# This file is an example for future runs; it is not loaded automatically.
+# Model paths resolve through NEMO_SPEECH_MODEL_DIR / the model cache.
+asr:
+  model:
+    # Indexed short name; override with an absolute GGUF path if needed.
+    path: nemotron-en
+
+  backend:
+    gpu: -1                 # -1 = CPU
+
+  streaming:
+    chunk_size: 0.16        # 160 ms cache-aware streaming chunks
+    rnnt_right_context: 1   # low-latency preset; -1 = model maximum
+
+  batching:
+    enabled: false          # single-request experiment default
+
+  endpointing:
+    enable: false

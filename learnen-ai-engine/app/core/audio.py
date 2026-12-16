@@ -64,3 +64,17 @@ def to_wav_bytes(audio: np.ndarray, sample_rate: int) -> bytes:
         f.setframerate(sample_rate)
         f.writeframes(pcm.tobytes())
     return buf.getvalue()
+
+
+def pcm16le_to_wav_bytes(pcm: bytes, sample_rate: int) -> bytes:
+    """Wrap raw little-endian PCM16 samples in a mono WAV container.
+
+    This is the streaming path: the client sends PCM16, the backend keeps the
+    exact original samples and wraps them for Pronunciada without re-synthesis.
+    """
+    if not pcm:
+        raise ValueError("PCM audio is empty.")
+    if len(pcm) % 2:
+        raise ValueError("PCM16 audio must contain an even number of bytes.")
+    samples = np.frombuffer(pcm, dtype="<i2").astype(np.float32) / 32768.0
+    return to_wav_bytes(samples, sample_rate)

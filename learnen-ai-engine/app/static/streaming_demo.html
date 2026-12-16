@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>learnEN · live speech assessment</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #121b2d;
+    --panel-2: #0f1728;
+    --line: #223049;
+    --text: #e6edf7;
+    --muted: #93a4bf;
+    --accent: #4da3ff;
+    --good: #3ddc97;
+    --warn: #ffcc66;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: radial-gradient(1200px 700px at 20% -10%, #16305a 0%, var(--bg) 55%);
+    color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .2px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+  .pill { border: 1px solid var(--line); background: var(--panel-2); color: var(--muted);
+    padding: 5px 11px; border-radius: 999px; font-size: 13px; }
+  .pill.live { color: var(--good); border-color: #1e5f45; background: #0d2a20; }
+  .pill.error { color: var(--bad); border-color: #5f2222; background: #2a1010; }
+  button {
+    border: 1px solid var(--line); background: #18243a; color: var(--text);
+    padding: 9px 15px; border-radius: 10px; font-weight: 600; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: #35507a; background: #1d2c47; }
+  button.primary { background: #1b5fbf; border-color: #2f7be0; }
+  button.primary:hover:not(:disabled) { background: #2170db; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .grid { grid-template-columns: 1fr 1fr; } }
+  label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .9px; color: var(--muted); margin-bottom: 6px; }
+  textarea {
+    width: 100%; min-height: 84px; resize: vertical; background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit;
+  }
+  textarea:focus { outline: none; border-color: var(--accent); }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .hint { color: var(--muted); font-size: 12.5px; }
+  .meter { height: 6px; background: #0a1120; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 10px; }
+  .meter > span { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--good), var(--accent)); transition: width .08s linear; }
+  #utterances { display: flex; flex-direction: column; gap: 10px; max-height: 420px; overflow: auto; }
+  .utterance { border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; background: var(--panel-2); }
+  .utterance .top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .utterance .id { color: var(--muted); font-size: 11.5px; letter-spacing: .6px; }
+  .utterance .state { font-size: 12px; color: var(--muted); }
+  .utterance .transcript { margin: 7px 0 0; min-height: 1.4em; }
+  .utterance .transcript .partial { color: var(--muted); font-style: italic; }
+  .score { font-weight: 700; font-size: 20px; }
+  .score.good { color: var(--good); } .score.warn { color: var(--warn); } .score.bad { color: var(--bad); }
+  .words { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .assessment { margin-top: 9px; color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .assessment.error { color: var(--bad); }
+  .word { font-size: 12px; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+  .word.low { color: var(--bad); border-color: #5f2222; }
+  .word.mid { color: var(--warn); border-color: #5f4a1e; }
+  .word.high { color: var(--good); border-color: #1e5f45; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 10px; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--muted); }
+  #log { margin-top: 10px; max-height: 260px; overflow: auto; font: 11.5px/1.45 ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: #070d18; border: 1px solid var(--line); border-radius: 10px; padding: 10px; white-space: pre-wrap; word-break: break-word; }
+  .warnbox { border: 1px solid #5f4a1e; background: #241c0c; color: #f0d79a; border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>learnEN · live speech assessment</h1>
+  <p class="sub">The browser only captures the microphone and renders backend events. NeMo streaming, endpointing, and Pronunciada scoring run on the server.</p>
+
+  <div class="bar">
+    <span id="status" class="pill">idle</span>
+    <span id="session" class="pill">no session</span>
+    <button id="start" class="primary">Start microphone</button>
+    <button id="stop" disabled>Stop capture</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <label for="reference">Reference text</label>
+      <textarea id="reference" placeholder="Type what the learner should say, e.g. The student is learning English."></textarea>
+      <div class="row">
+        <button id="updateRef">Update reference</button>
+        <span class="hint">Applies to the next completed utterance.</span>
+      </div>
+      <div class="meter" aria-hidden="true"><span id="level"></span></div>
+      <div class="row"><span class="hint" id="meta">Speak normally. Utterances end automatically after a short silence.</span></div>
+    </section>
+
+    <section class="panel">
+      <label>Live utterances</label>
+      <div id="utterances"><div class="empty">Nothing yet. Start the microphone and speak.</div></div>
+    </section>
+  </div>
+
+  <details>
+    <summary>Raw backend events</summary>
+    <div id="log"></div>
+  </details>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    status: $("status"), session: $("session"), start: $("start"), stop: $("stop"),
+    reference: $("reference"), updateRef: $("updateRef"), level: $("level"),
+    meta: $("meta"), utterances: $("utterances"), log: $("log"),
+  };
+
+  const TARGET_RATE = 16000;
+  let ws = null;
+  let audioCtx = null;
+  let source = null;
+  let processor = null;
+  let mediaStream = null;
+  let cards = new Map();
+  const assessmentStartedAt = new Map();
+  let running = false;
+
+  function finishAssessment(id) {
+    const started = assessmentStartedAt.get(id);
+    assessmentStartedAt.delete(id);
+    return started == null ? null : Date.now() - started;
+  }
+
+  setInterval(() => {
+    for (const [id, started] of assessmentStartedAt) {
+      const c = card(id);
+      c.state.textContent = `Assessment running ? ${((Date.now() - started) / 1000).toFixed(1)}s`;
+    }
+  }, 250);
+
+  function setStatus(text, kind) {
+    els.status.textContent = text;
+    els.status.className = "pill" + (kind ? " " + kind : "");
+  }
+  function logEvent(payload) {
+    const line = document.createElement("div");
+    line.textContent = JSON.stringify(payload);
+    els.log.appendChild(line);
+    els.log.scrollTop = els.log.scrollHeight;
+    while (els.log.childElementCount > 400) els.log.removeChild(els.log.firstChild);
+  }
+  function wsUrl() {
+    const proto = location.protocol === "https:" ? "wss:" : "ws:";
+    return `${proto}//${location.host}/api/v1/speech/stream`;
+  }
+
+  function card(id) {
+    if (cards.has(id)) return cards.get(id);
+    if (els.utterances.querySelector(".empty")) els.utterances.innerHTML = "";
+    const el = document.createElement("div");
+    el.className = "utterance";
+    el.innerHTML = `<div class="top"><span class="id"></span><span class="state">listening…</span></div>
+      <p class="transcript"><span class="partial"></span></p><div class="words"></div><div class="assessment"></div>`;
+    el.querySelector(".id").textContent = id;
+    els.utterances.appendChild(el);
+    els.utterances.scrollTop = els.utterances.scrollHeight;
+    const entry = {
+      el,
+      state: el.querySelector(".state"),
+      transcript: el.querySelector(".transcript"),
+      words: el.querySelector(".words"),
+      diagnostics: el.querySelector(".assessment"),
+    };
+    cards.set(id, entry);
+    return entry;
+  }
+  function setState(id, text) { card(id).state.textContent = text; }
+  function scoreClass(score) {
+    if (score == null) return "";
+    if (score >= 85) return "good";
+    if (score >= 60) return "warn";
+    return "bad";
+  }
+
+  function handleEvent(msg) {
+    logEvent(msg);
+    switch (msg.type) {
+      case "session.started":
+        els.session.textContent = msg.session_id;
+        setState_meta(msg.limits);
+        break;
+      case "session.ready":
+        setStatus("listening", "live");
+        els.meta.textContent = `NeMo ${msg.nemo_model || "model"} · ${msg.nemo_sample_rate} Hz · language ${msg.language}`;
+        if (msg.reference_text) els.reference.value = msg.reference_text;
+        break;
+      case "transcription.started":
+        card(msg.utterance_id);
+        break;
+      case "transcription.delta": {
+        const c = card(msg.utterance_id);
+        c.transcript.innerHTML = "";
+        const span = document.createElement("span");
+        span.className = "partial";
+        span.textContent = msg.text || msg.delta || "";
+        c.transcript.appendChild(span);
+        c.state.textContent = "transcribing…";
+        break;
+      }
+      case "transcription.completed": {
+        const c = card(msg.utterance_id);
+        c.transcript.textContent = msg.text || "(no speech detected)";
+        c.state.textContent = `${msg.audio_seconds.toFixed(2)}s · transcribed`;
+        break;
+      }
+      case "transcription.failed":
+        setState(msg.utterance_id, "transcription failed");
+        break;
+      case "pronunciation.processing": {
+        const c = card(msg.utterance_id);
+        assessmentStartedAt.set(msg.utterance_id, Date.now());
+        c.diagnostics.className = "assessment";
+        c.diagnostics.textContent =
+          "Assessment worker started. Waiting for scoring result...";
+        c.state.textContent = "Assessment running ? 0.0s";
+        break;
+      }
+      case "pronunciation.completed": {
+        const c = card(msg.utterance_id);
+        const elapsed = finishAssessment(msg.utterance_id);
+        const result = msg.result || {};
+        const sentence = result.sentence || {};
+        const score = sentence.score;
+        const metadata = result.metadata || {};
+        const timings = metadata.timing_ms || {};
+
+        c.state.innerHTML = "";
+        const chip = document.createElement("span");
+        chip.className = "score " + scoreClass(score);
+        chip.textContent = score == null ? "?" : Number(score).toFixed(1);
+        c.state.appendChild(chip);
+        c.state.appendChild(document.createTextNode(" / 100 ? completed"));
+
+        c.words.innerHTML = "";
+        (result.words || []).forEach((word) => {
+          const span = document.createElement("span");
+          const cls = word.score >= 85 ? "high" : word.score >= 60 ? "mid" : "low";
+          span.className = "word " + cls;
+          span.title = `score ${word.score}${word.omitted ? " ? omitted" : ""}`;
+          span.textContent = `${word.text} ${Math.round(word.score)}`;
+          c.words.appendChild(span);
+        });
+
+        const details = [];
+        if (elapsed != null) details.push(`UI wait: ${(elapsed / 1000).toFixed(2)}s`);
+        if (metadata.processing_ms != null)
+          details.push(`Adapter processing: ${metadata.processing_ms} ms`);
+        for (const [stage, duration] of Object.entries(timings))
+          details.push(`${stage}: ${duration} ms`);
+
+        c.diagnostics.className = "assessment";
+        c.diagnostics.textContent = details.length
+          ? details.join("\\n")
+          : "Assessment completed. No timing metadata returned.";
+        break;
+      }
+      case "pronunciation.failed": {
+        const c = card(msg.utterance_id);
+        const elapsed = finishAssessment(msg.utterance_id);
+        c.state.textContent = "Pronunciation assessment failed";
+        c.diagnostics.className = "assessment error";
+        c.diagnostics.textContent =
+          `Code: ${msg.code || "unknown"}\\nError: ${msg.error || "No error details returned."}` +
+          (elapsed == null ? "" : `\\nElapsed: ${(elapsed / 1000).toFixed(2)}s`);
+        break;
+      }
+      case "pronunciation.skipped": {
+        const c = card(msg.utterance_id);
+        finishAssessment(msg.utterance_id);
+        c.state.textContent = "Pronunciation skipped ? " + (msg.code || "unknown");
+        c.diagnostics.className = "assessment";
+        c.diagnostics.textContent = `Skip code: ${msg.code || "unknown"}`;
+        break;
+      }
+      case "session.error":
+        setStatus(msg.fatal ? "error" : "warning", "error");
+        logEvent(msg);
+        if (msg.fatal) stopCapture(false);
+        break;
+      case "session.ended":
+        setStatus("ended");
+        break;
+      case "pong":
+        break;
+      default:
+        break;
+    }
+  }
+  function setState_meta(limits) {
+    els.meta.textContent = `limits: ${limits.max_session_seconds}s session · ${limits.max_utterance_seconds}s utterance · ${limits.silence_ms}ms silence`;
+  }
+
+  function downsample(buffer, inRate, outRate) {
+    if (inRate === outRate) return buffer;
+    const ratio = inRate / outRate;
+    const length = Math.max(1, Math.round(buffer.length / ratio));
+    const result = new Float32Array(length);
+    let out = 0, start = 0;
+    while (out < length) {
+      const end = Math.min(buffer.length, Math.round((out + 1) * ratio));
+      let sum = 0, count = 0;
+      for (let i = start; i < end; i++) { sum += buffer[i]; count++; }
+      result[out++] = count ? sum / count : 0;
+      start = end;
+    }
+    return result;
+  }
+  function toPCM16(samples) {
+    const out = new Int16Array(samples.length);
+    for (let i = 0; i < samples.length; i++) {
+      const s = Math.max(-1, Math.min(1, samples[i]));
+      out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+    }
+    return out.buffer;
+  }
+
+  function startCapture() {
+    if (running) return;
+    els.start.disabled = true;
+    setStatus("requesting microphone…");
+    navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
+      .then((stream) => {
+        mediaStream = stream;
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        source = audioCtx.createMediaStreamSource(stream);
+        processor = audioCtx.createScriptProcessor(2048, 1, 1);
+        processor.onaudioprocess = (ev) => {
+          const input = ev.inputBuffer.getChannelData(0);
+          let peak = 0;
+          for (let i = 0; i < input.length; i++) peak = Math.max(peak, Math.abs(input[i]));
+          els.level.style.width = Math.min(100, peak * 140) + "%";
+          if (!ws || ws.readyState !== WebSocket.OPEN) return;
+          const down = downsample(input, audioCtx.sampleRate, TARGET_RATE);
+          ws.send(toPCM16(down));
+        };
+        source.connect(processor);
+        processor.connect(audioCtx.destination);
+        connectSocket();
+      })
+      .catch((err) => {
+        setStatus("microphone error", "error");
+        els.meta.textContent = String(err && err.message || err);
+        els.start.disabled = false;
+      });
+  }
+
+  function connectSocket() {
+    ws = new WebSocket(wsUrl());
+    ws.binaryType = "arraybuffer";
+    ws.onopen = () => {
+      running = true;
+      els.stop.disabled = false;
+      setStatus("connecting to engine…");
+      ws.send(JSON.stringify({
+        type: "session.config",
+        sample_rate: TARGET_RATE,
+        format: "pcm16le",
+        channels: 1,
+        frame_ms: 100,
+        language: "en",
+        reference_text: els.reference.value.trim() || null,
+      }));
+    };
+    ws.onmessage = (event) => {
+      try { handleEvent(JSON.parse(event.data)); }
+      catch (err) { logEvent({ parse_error: String(err), raw: String(event.data).slice(0, 300) }); }
+    };
+    ws.onerror = () => setStatus("connection error", "error");
+    ws.onclose = (event) => {
+      running = false;
+      els.stop.disabled = true;
+      els.start.disabled = false;
+      setStatus(event.wasClean ? "idle" : "disconnected", event.wasClean ? "" : "error");
+    };
+  }
+
+  function stopCapture(sendClose) {
+    if (processor) { processor.disconnect(); processor.onaudioprocess = null; processor = null; }
+    if (source) { source.disconnect(); source = null; }
+    if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+    if (mediaStream) { mediaStream.getTracks().forEach((t) => t.stop()); mediaStream = null; }
+    els.level.style.width = "0%";
+    if (ws) {
+      if (sendClose && ws.readyState === WebSocket.OPEN) {
+        try { ws.send(JSON.stringify({ type: "session.close", reason: "user_stopped" })); } catch (_) {}
+      }
+      try { ws.close(); } catch (_) {}
+      ws = null;
+    }
+    running = false;
+    els.stop.disabled = true;
+    els.start.disabled = false;
+    setStatus("idle");
+  }
+
+  els.start.addEventListener("click", startCapture);
+  els.stop.addEventListener("click", () => stopCapture(true));
+  els.updateRef.addEventListener("click", () => {
+    const text = els.reference.value.trim();
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: "reference.update", reference_text: text }));
+    }
+  });
+  window.addEventListener("beforeunload", () => stopCapture(false));
+})();
+</script>
+</body>
+</html>

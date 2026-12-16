@@ -6,6 +6,8 @@ from fastapi import FastAPI
 from app.api.api import router
 from app.api.image_generation import router as image_generation_router
 from app.api.pronunciation import router as pronunciation_router
+from app.api.speech_assessment import router as speech_assessment_router
+from app.api.streaming_speech import router as streaming_speech_router
 from app.core.lifespan import lifespan
 from app.core.security import configure_api_key_auth
 
@@ -33,4 +35,6 @@ configure_api_key_auth(app)
 
 app.include_router(router)
 app.include_router(pronunciation_router)
+app.include_router(speech_assessment_router)
+app.include_router(streaming_speech_router)
 app.include_router(image_generation_router)

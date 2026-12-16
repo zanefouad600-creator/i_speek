@@ -1,0 +1,24 @@
+# Isolated Python environment
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local configuration (never commit real paths/secrets)
+.env
+.env.*
+!.env.example
+
+# Downloaded/restored native runtime archive (never commit)
+vendor/
+
+# Experiment inputs and outputs
+samples/*.wav
+samples/*.flac
+samples/*.mp3
+samples/*.m4a
+results/*
+!results/.gitkeep
+!results/README.md
+
+*.log

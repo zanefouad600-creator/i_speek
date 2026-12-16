@@ -156,6 +156,14 @@ export function ProfileScreen() {
               onPress={() => router.push('/upload')}
             />
           ) : null}
+          {__DEV__ ? (
+            <Button
+              title="Dev: Connection Diagnostic"
+              variant="outline"
+              testID="profile-diagnostic"
+              onPress={() => router.push('/diagnostic')}
+            />
+          ) : null}
           <Button
             title="Change password"
             variant="outline"

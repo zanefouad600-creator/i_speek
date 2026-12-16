@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import gc
 import json
@@ -12,11 +12,11 @@ from app.core.config import Settings
 
 logger = logging.getLogger(__name__)
 
-MODEL_NAME = "zipa-small-crctc-500k"  # النموذج الافتراضي في مكتبة Pronunciada
+MODEL_NAME = "zipa-small-crctc-500k"  # Ø§Ù„Ù†Ù…ÙˆØ°Ø¬ Ø§Ù„Ø§ÙØªØ±Ø§Ø¶ÙŠ ÙÙŠ Ù…ÙƒØªØ¨Ø© Pronunciada
 
 
 class PronunciationModelError(RuntimeError):
-    """فشل تحميل أو تشغيل نموذج Pronunciada."""
+    """ÙØ´Ù„ ØªØ­Ù…ÙŠÙ„ Ø£Ùˆ ØªØ´ØºÙŠÙ„ Ù†Ù…ÙˆØ°Ø¬ Pronunciada."""
 
 
 # ----------------------------------------------------------------- helpers
@@ -41,7 +41,7 @@ def _pct(x: Any) -> float | None:
 
 
 def normalize_result(result: Any, coaching: list | None = None) -> dict:
-    """يحوّل SentenceResult من المكتبة إلى قاموس مطابق لـ PronunciationResponse."""
+    """ÙŠØ­ÙˆÙ‘Ù„ SentenceResult Ù…Ù† Ø§Ù„Ù…ÙƒØªØ¨Ø© Ø¥Ù„Ù‰ Ù‚Ø§Ù…ÙˆØ³ Ù…Ø·Ø§Ø¨Ù‚ Ù„Ù€ PronunciationResponse."""
     words = []
     for w in result.words:
         words.append(
@@ -106,7 +106,7 @@ def normalize_result(result: Any, coaching: list | None = None) -> dict:
 
 
 def model_is_cached(settings: Settings, precision: str | None = None) -> bool | None:
-    """هل ملف النموذج موجود محلياً؟ None إذا تعذر الفحص."""
+    """Ù‡Ù„ Ù…Ù„Ù Ø§Ù„Ù†Ù…ÙˆØ°Ø¬ Ù…ÙˆØ¬ÙˆØ¯ Ù…Ø­Ù„ÙŠØ§Ù‹ØŸ None Ø¥Ø°Ø§ ØªØ¹Ø°Ø± Ø§Ù„ÙØ­Øµ."""
     try:
         from pronunciada.acoustic import model_cached, resolve_precision
 
@@ -121,7 +121,7 @@ def model_is_cached(settings: Settings, precision: str | None = None) -> bool | 
 
 # ----------------------------------------------------------------- adapter
 class PronunciadaAdapter:
-    """Adapter لمكتبة Pronunciada: Scorer واحد لكل لغة. لا يعرف شيئاً عن HTTP."""
+    """Adapter Ù„Ù…ÙƒØªØ¨Ø© Pronunciada: Scorer ÙˆØ§Ø­Ø¯ Ù„ÙƒÙ„ Ù„ØºØ©. Ù„Ø§ ÙŠØ¹Ø±Ù Ø´ÙŠØ¦Ø§Ù‹ Ø¹Ù† HTTP."""
 
     def __init__(self, settings: Settings, lang: str) -> None:
         self._settings = settings
@@ -138,7 +138,7 @@ class PronunciadaAdapter:
         s = self._settings
         model_dir = Path(s.pronunciation_model_dir)
         model_dir.mkdir(parents=True, exist_ok=True)
-        # المكتبة تقرأ مجلد التخزين من هذا المتغير عند التحميل
+        # Ø§Ù„Ù…ÙƒØªØ¨Ø© ØªÙ‚Ø±Ø£ Ù…Ø¬Ù„Ø¯ Ø§Ù„ØªØ®Ø²ÙŠÙ† Ù…Ù† Ù‡Ø°Ø§ Ø§Ù„Ù…ØªØºÙŠØ± Ø¹Ù†Ø¯ Ø§Ù„ØªØ­Ù…ÙŠÙ„
         os.environ["PRONUNCIADA_CACHE"] = str(model_dir)
 
         try:
@@ -177,15 +177,20 @@ class PronunciadaAdapter:
         try:
             with self._infer_lock:
                 result = self._scorer.score(audio, reference_text, strictness=strictness)
+                logger.warning("RAW MODEL RESULT: prob=%r, scores=%r, words_count=%r", getattr(result, "prob", None), getattr(result, "scores", None), len(getattr(result, "words", []) or []))
+                for i, word in enumerate((getattr(result, "words", []) or [])[:5]):
+                    logger.warning("RAW WORD %s: text=%r prob=%r scores=%r", i, getattr(word, "text", None), getattr(word, "prob", None), getattr(word, "scores", None))
+                    logger.warning("RAW WORD ATTRIBUTES %s: %r", i, getattr(word, "__dict__", None))
                 try:
                     coaching = result.coaching()
                 except Exception:  # noqa: BLE001
                     logger.warning("coaching() failed", exc_info=True)
                     coaching = []
-        except ImportError as exc:  # مثل pronunciada[zh] أو pronunciada[ja]
+        except ImportError as exc:  # Ù…Ø«Ù„ pronunciada[zh] Ø£Ùˆ pronunciada[ja]
             raise PronunciationModelError(str(exc)) from exc
         return normalize_result(result, coaching)
 
     def close(self) -> None:
         self._scorer = None
         gc.collect()
+

@@ -7,11 +7,11 @@ can serve the JS bundle to Expo Go / a development build over your LAN.
 
 All Expo config is inlined at bundle time from `EXPO_PUBLIC_API_URL`.
 
-| Target                              | Value                                   |
-| ----------------------------------- | --------------------------------------- |
-| Physical Android/iOS phone (Wi-Fi)  | `http://<PC-LAN-IP>:3000/api/v1`        |
-| Android emulator                    | `http://10.0.2.2:3000/api/v1`           |
-| Web / iOS simulator on the same PC  | `http://localhost:3000/api/v1`          |
+| Target                             | Value                            |
+| ---------------------------------- | -------------------------------- |
+| Physical Android/iOS phone (Wi-Fi) | `http://<PC-LAN-IP>:3000/api/v1` |
+| Android emulator                   | `http://10.0.2.2:3000/api/v1`    |
+| Web / iOS simulator on the same PC | `http://localhost:3000/api/v1`   |
 
 The backend runs in Docker and publishes port 3000 on the host.
 
