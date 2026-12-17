@@ -43,8 +43,8 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1185.0",
-    "@aws-sdk/s3-request-presigner": "3.1185.0",
+    "@aws-sdk/client-s3": "3.1189.0",
+    "@aws-sdk/s3-request-presigner": "3.1189.0",
     "@nestjs/axios": "12.0.2",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "12.6.3",
