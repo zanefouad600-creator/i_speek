@@ -65,7 +65,7 @@
     "class-transformer": "0.5.1",
     "class-validator": "0.15.1",
     "google-auth-library": "^11.3.4",
-    "helmet": "8.3.0",
+    "helmet": "9.0.0",
     "ioredis": "^6.1.1",
     "joi": "18.3.2",
     "mammoth": "^1.13.0",
