@@ -252,8 +252,8 @@ importers:
         specifier: 0.15.1
         version: 0.15.1
       google-auth-library:
-        specifier: ^11.3.4
-        version: 11.3.4(supports-color@8.1.1)
+        specifier: ^11.4.0
+        version: 11.4.0(supports-color@8.1.1)
       helmet:
         specifier: 8.3.0
         version: 8.3.0
@@ -3106,8 +3106,8 @@ packages:
     resolution: {integrity: sha512-OyBOdPnzu9B2lFpums9/4wcyNHx4haAxY2X5PgO9LqCvXJgKYMMr/1y4TU7om/vTy4eYqRsVes1ZTJEJYKap8Q==}
     engines: {node: '>=18'}
 
-  google-auth-library@11.3.4:
-    resolution: {integrity: sha512-RaYCDoeYIIFTRgH8hesSxqLrmtC2l+DB3cSCS/SN1TPGjI2VpPdJmF3bfRLUn8VvP/4I2Af9fsktw2f9SvVSVg==}
+  google-auth-library@11.4.0:
+    resolution: {integrity: sha512-srwp45k3yG3hyZhE/RphOhRyFO5bEW7uSKtDfJ8qBL76bgP7gRO16rFbXAF1yzltPPaPLzSG+irOCrtnMONiQg==}
     engines: {node: '>=22'}
 
   google-logging-utils@2.3.0:
@@ -7594,7 +7594,7 @@ snapshots:
 
   globals@17.15.0: {}
 
-  google-auth-library@11.3.4(supports-color@8.1.1):
+  google-auth-library@11.4.0(supports-color@8.1.1):
     dependencies:
       base64-js: 1.5.1
       ecdsa-sig-formatter: 1.0.11
