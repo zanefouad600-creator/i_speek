@@ -120,7 +120,7 @@ jobs:
       # and base-image findings are triaged.
       - name: Scan backend image (Trivy, HIGH+CRITICAL)
         continue-on-error: true
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: learnen-backend:ci
           format: table
@@ -129,7 +129,7 @@ jobs:
           exit-code: '1'
       - name: Scan AI engine image (Trivy, HIGH+CRITICAL)
         continue-on-error: true
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: learnen-ai:ci
           format: table
