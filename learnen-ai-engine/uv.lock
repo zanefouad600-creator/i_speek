@@ -896,6 +896,7 @@ dependencies = [
     { name = "torch" },
     { name = "transformers" },
     { name = "uvicorn", extra = ["standard"] },
+    { name = "websockets" },
 ]
 
 [package.optional-dependencies]
@@ -911,7 +912,7 @@ requires-dist = [
     { name = "huggingface-hub", specifier = ">=0.25.0" },
     { name = "kokoro", specifier = ">=0.9.4,<1.0.0" },
     { name = "numpy", specifier = ">=1.26.0" },
-    { name = "pronunciada", specifier = ">=1.1.7" },
+    { name = "pronunciada", specifier = ">=1.4.1" },
     { name = "pydantic-settings", specifier = ">=2.6.0" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8.0.0" },
     { name = "python-multipart", specifier = ">=0.0.20" },
@@ -920,6 +921,7 @@ requires-dist = [
     { name = "torch", specifier = ">=2.5.0" },
     { name = "transformers", specifier = ">=4.40.0" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32.0" },
+    { name = "websockets", specifier = ">=13.0" },
 ]
 provides-extras = ["dev"]
 
@@ -1403,7 +1405,7 @@ wheels = [
 
 [[package]]
 name = "pronunciada"
-version = "1.1.7"
+version = "1.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "kaldi-native-fbank" },
@@ -1412,9 +1414,9 @@ dependencies = [
     { name = "onnxruntime" },
     { name = "soundfile" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/b4/c5/627d76b11b3527cea5447ff1bb41cf98c8c15924777b49188c517eb289d5/pronunciada-1.1.7.tar.gz", hash = "sha256:a6b63b2d944814681a1cf41242e97db9565d791a3553120f26425325e4b9c690", size = 35824656, upload-time = "2026-11-30T01:25:12.753Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2e/0a/2ed55a96d9e7faac1015dcc9945a727ba408ebcb1ff7ad67e861617e8abf/pronunciada-1.4.1.tar.gz", hash = "sha256:1b3aeabcf8a021c062dfb6e97cad068c8675b9ef102e46ca27690864a0dd569b", size = 39978011, upload-time = "2026-12-17T18:57:11.069Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/77/91/3ebc49641ff98439762ad864f67ac6e90e94605b0e8a8f8c21335852f742/pronunciada-1.1.7-py3-none-any.whl", hash = "sha256:3046e63ba9dea9b43c990c6a4e30636d14bf3c362ef26921ee7e61c59b60dcb5", size = 35711409, upload-time = "2026-11-30T01:25:09.931Z" },
+    { url = "https://files.pythonhosted.org/packages/03/29/cb0be4a84802ba37c5eea2fc6e79277f10a402fc65875278d9781aebf172/pronunciada-1.4.1-py3-none-any.whl", hash = "sha256:7b69e6ff861b7a4bd5d4ba0790c44acf79ad70c8a8f3d042899d9a6cda04076d", size = 39854049, upload-time = "2026-12-17T18:57:07.962Z" },
 ]
 
 [[package]]
